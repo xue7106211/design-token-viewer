@@ -54,6 +54,14 @@ next-env.d.ts
 # GitLab CSV is copied into OS5token by hand
 /exports/
 
+# DTCG exports are a temporary sync input, not the committed baseline
+/figma-token/Component Token/
+/figma-token/Reference Token/
+/figma-token/Semantic Token/
+
+# Local sync debug scratch
+/scripts/_sync-debug.mjs
+
 # Local sync scratch files
 /.tmp-sync/
 
