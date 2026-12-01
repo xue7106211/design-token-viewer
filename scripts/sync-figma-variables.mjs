@@ -17,8 +17,11 @@
  *        node scripts/sync-figma-variables.mjs apply --delta /tmp/figma-delta --api http://localhost:3000
  *        DATABASE_URL=... node scripts/sync-figma-variables.mjs apply --delta /tmp/figma-delta --db
  *      - 还原后整体校验和必须与 Figma 端一致，无未解析别名、Mode 值完整，否则不写入任何数据；
- *      - 写入前先做规范检查（空白、Figma 重名后缀、非 snake_case、名称中的已知错误词）。未通过则不写种子、快照、数据库或基线；描述中的已知错误词只提醒，不阻止写入；
- *      - 成功后更新基线 figma-token/figma-variables.json（下次增量导出以它为准）；
+ *      - 写入前先去掉归档分组（miuix_legacy/，老 MIUIX 颜色，维护归档），再做规范检查。
+ *        这些 Token 不写入种子、协作文档或数据库；描述中的已知错误词只提醒，不阻止写入；
+ *        名称中的空白、Figma 重名后缀、非 snake_case 和已知错误词会阻止写入；
+ *      - 成功后更新基线 figma-token/figma-variables.json（下次增量导出以它为准）。
+ *        基线保留归档分组，使校验和仍与 Figma 一致；CSV 导出时再去掉；
  *        之后可省略 --delta，直接把基线推送到其他目标（如先 --seed，确认后再 --db）；
  *      - 变量 id 按「Collection 名 + 变量名」复用目标文档已有 id，新增变量分配新的 var_N；
  *      - Figma Text Style → Semantic Token 下 text_style/<样式名> 的 TYPOGRAPHY Token（新增/修改/删除均以 Figma 为准），
@@ -45,6 +48,7 @@ import {
   summarize,
   verifySnapshot,
 } from "./lib/figma-variables-sync.mjs";
+import { ignoredTokenGroupLabel, omitIgnoredTokenGroups } from "./lib/ignored-token-groups.mjs";
 import { assertTokenLint } from "./lib/token-lint.mjs";
 
 const SEED_PATH = path.join(process.cwd(), "src", "data", "sample-tokens-hyperos4.json");
@@ -262,13 +266,18 @@ async function runApply(args) {
     console.log("  - Text Style: 基线未包含，保留目标文档中已有的 TYPOGRAPHY Token");
   }
 
-  assertTokenLint(snapshot);
+  const { snapshot: publish, omitted } = omitIgnoredTokenGroups(snapshot);
+  if (omitted.length) {
+    console.log(`忽略归档分组 ${omitted.length} 个 Token，不写入种子、协作文档或数据库：${ignoredTokenGroupLabel()}`);
+  }
+  assertTokenLint(publish);
 
-  // 基线最后写入：任一目标失败时保留旧基线，修复后可用同一增量包重试；之后也可省略 --delta 把基线推送到其他目标
+  // 基线最后写入：任一目标失败时保留旧基线，修复后可用同一增量包重试；之后也可省略 --delta 把基线推送到其他目标。
+  // 基线保留归档分组；种子和文档使用去掉归档分组后的 publish。
   const results = {};
-  if (args.seed) results.seed = await syncSeed(snapshot);
-  if (args.api) results.api = await syncApi(args, snapshot);
-  if (args.db) results.db = await syncDatabase(args, snapshot);
+  if (args.seed) results.seed = await syncSeed(publish);
+  if (args.api) results.api = await syncApi(args, publish);
+  if (args.db) results.db = await syncDatabase(args, publish);
 
   if (results.seed) {
     for (const target of ["api", "db"]) {

@@ -14,6 +14,7 @@ import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { applyDelta, verifySnapshot } from "./lib/figma-variables-sync.mjs";
+import { omitIgnoredTokenGroups } from "./lib/ignored-token-groups.mjs";
 
 const COLUMNS = [
   "name",
@@ -262,16 +263,17 @@ function pushTextStyleRow(rows, errors, index, entry) {
 }
 
 export function exportGitlabCsv(snapshot) {
+  const { snapshot: publish, omitted } = omitIgnoredTokenGroups(snapshot);
   const errors = [];
   const rows = [];
-  const index = indexVariables(snapshot);
-  for (const collection of snapshot.collections ?? []) {
+  const index = indexVariables(publish);
+  for (const collection of publish.collections ?? []) {
     for (const entry of collection.variables) pushVariableRow(rows, errors, index, collection, entry);
   }
-  for (const entry of snapshot.textStyles ?? []) pushTextStyleRow(rows, errors, index, entry);
+  for (const entry of publish.textStyles ?? []) pushTextStyleRow(rows, errors, index, entry);
 
-  const variableCount = (snapshot.collections ?? []).reduce((count, collection) => count + collection.variables.length, 0);
-  const textStyleCount = snapshot.textStyles?.length ?? 0;
+  const variableCount = (publish.collections ?? []).reduce((count, collection) => count + collection.variables.length, 0);
+  const textStyleCount = publish.textStyles?.length ?? 0;
   if (rows.length !== variableCount + textStyleCount) {
     errors.push(`数据行数 ${rows.length} ≠ 变量 ${variableCount} + Text Style ${textStyleCount}`);
   }
@@ -297,7 +299,7 @@ export function exportGitlabCsv(snapshot) {
     csv: renderGitlabCsv(rows),
     rows,
     errors,
-    report: { rows: rows.length, variableCount, textStyleCount, byType, byLayer, duplicates },
+    report: { rows: rows.length, variableCount, textStyleCount, byType, byLayer, duplicates, omitted: omitted.length },
   };
 }
 
@@ -309,6 +311,7 @@ export function formatReport(report) {
     `type  ${types}`,
     `layer  ${layers}`,
     `去前缀后重名 ${report.duplicates.length} 组`,
+    `已忽略归档分组 ${report.omitted ?? 0} 个`,
   ];
   for (const duplicate of report.duplicates) {
     lines.push(`  ${duplicate.name}`);

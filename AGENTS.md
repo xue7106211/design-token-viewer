@@ -283,7 +283,7 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 更新 Component / Reference / Semantic 任一套 HyperOS 5 DTCG 数据时，必须完整执行以下步骤，不得在只替换源文件或只生成种子后报告完成：
 
 1. **确认输入版本**：以用户明确指定的目录或文件为本次权威输入，逐文件比较内容或 SHA-256，确认已同步到 `figma-token/<Collection>/{Light,Dark}.tokens.json`。只能确认“与本次指定输入一致”，不得在未核对其他来源时笼统声称是 Figma 中的最新版本。
-2. **重新生成种子**：运行 `node scripts/figma-dtcg-to-sample.mjs`，检查各 Collection 的 Token 数量，并要求输出中的 `Aliases unresolved (fell back to raw value)` 计数为 `0`；否则先处理未解析别名，不得继续导入。
+2. **重新生成种子**：运行 `node scripts/figma-dtcg-to-sample.mjs`，检查各 Collection 的 Token 数量，并要求输出中的 `Aliases unresolved (fell back to raw value)` 计数为 `0`；否则先处理未解析别名，不得继续导入。转换会跳过归档分组 `miuix_legacy/`；组外 Token 若仍引用该分组，脚本停止且不覆盖种子。
 3. **识别真实运行数据**：明确区分 DTCG 源、`src/data/sample-tokens-hyperos4.json` 种子和 repository 中已有的 `hyperos4.currentJson`。页面读取协作文档，`/api/export` 未指定快照时也以该文档的 `currentJson` 为源；更新种子不会自动覆盖已有文档。service 对旧文档的 description/scopes 展示层补齐不等于 `currentJson` 已同步。
 4. **同步已有文档**：读取当前 revision，导入前必须创建快照，再调用 `POST /api/token-document/import`。请求头必须包含 `x-document-id: hyperos4`，请求体必须为 `{ json, revision, actor: { actorName, actorClientId } }`，其中 `json` 是新种子对象。禁止直接删除或手改 `.data/collaboration-store.json`。
 5. **最终验收**：重新读取文档并调用 `/api/export?format=json`。接口返回 `{ format, code }`，应比较 `JSON.parse(code)` 与 `src/data/sample-tokens-hyperos4.json`，并确认 revision 已增加、总变量数及各 Collection 数量符合转换报告、无悬空别名、Light/Dark 模式值完整。
@@ -302,7 +302,7 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 
 Text Style：Figma 本地 Text Style 一并导出，一个样式 = Semantic Token 下一个 `text_style/<样式名>` TYPOGRAPHY Token（Light/Dark 同值，位于 Collection 末尾、按 Figma 顺序），新增 / 修改 / 删除均以 Figma 为准，id 按名称复用。字段绑定了 Variable 时写为字段别名（如 `fontSize → Reference Token/number/font_size/miuix_ref_font_size_32`），保留「Text Style → Variable」引用链，`referencedBy` 可反查；未绑定的字段写字面值（letterSpacing 为像素，PERCENT 按字号换算；letterSpacing / paragraphSpacing 为 0 时省略）。`lineHeight` 一律写成 `AUTO`：不读取 Figma 里的定高、百分比或行高变量绑定，也不因此中止同步。变量表里的行高数值 Token（如 `miuix_ref_line_height_*`）保留，不删除也不修改。引用非本地变量或引用类型不符时整体中止。Figma Text Style 无 codeSyntax，沿用目标文档已有值，新增时默认 `{ ANDROID: 样式名 }`。非 `text_style/` 分组的 TYPOGRAPHY Token 原样保留。
 
-日常同步用一条命令：先 `npm run figma:plugin` 把增量包存到 `/tmp/figma-delta`，再 `npm run token:preview` 看 Neon 差异和当天 CSV，确认后 `npm run token:sync` 写入 Neon 并生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`。CSV 不进 Git，由人工放进 GitLab OS5token。`figma-dtcg-to-sample.mjs` 保留为备用，不是主流程。
+日常同步用一条命令：先 `npm run figma:plugin` 把增量包存到 `/tmp/figma-delta`，再 `npm run token:preview` 看 Neon 差异和当天 CSV，确认后 `npm run token:sync` 写入 Neon 并生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`。CSV 不进 Git，由人工放进 GitLab OS5token。`figma-dtcg-to-sample.mjs` 保留为备用，不是主流程。两条路径写入种子、协作文档、数据库和 CSV 时都跳过 `miuix_legacy/`；Figma 基线仍保留该分组，用来对齐校验和。
 
 `--db` 直接写 Neon 生产库。当前 shell 没有 `DATABASE_URL` 时，用已登录的 Neon CLI 读取项目 **HyperToken**（`silent-credit-67315295`）的连接串，不要向用户索要 URL：
 
@@ -377,6 +377,7 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 - Semantic Token 顶层树组固定为 `bg → fill → stroke → text → mask → margin → padding → gap → radius → text_style`；其他 Collection 和子组维持自然排序
 - 分组名显示统一使用 `src/components/features/group-label.tsx`：保留原始名称，不做大小写或下划线转换；父级路径为浅色，末段为正文色。表格、网格、别名选择器和“编辑分组”下拉都用它；侧边栏树每级只显示本级原始名称。搜索、复制、重命名、导出和日志一律使用原始名称，不得引入第二套“显示名”
 - Token 顺序以 Collection 中的存储顺序为准：表格、网格和侧边栏组内都按此顺序排列，分组顺序跟随侧边栏树。HyperOS 5 的顺序来自 Figma，每次 Figma MCP 同步都会覆盖应用内的拖拽排序和移动分组
+- `miuix_legacy/` 自 2026-11-30 起保持忽略。这是老 MIUIX 颜色 Token，处于维护和归档状态。DTCG 转换、Figma MCP 同步和 GitLab CSV 都不把它写入种子、协作文档、数据库或 CSV。规则在 `scripts/lib/ignored-token-groups.mjs`。Figma 基线 `figma-token/figma-variables.json` 仍保留该分组，使增量校验和与 Figma 一致。组外 Token 或 Text Style 若引用该分组，同步中止。已从 `miuix_legacy/` 挪到其他分组的 Token（例如叶子名以 `_legacy` 结尾）照常同步
 
 
 ## 已知限制
