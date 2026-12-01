@@ -69,3 +69,4 @@ next-env.d.ts
 /.agents/skills/neon/
 /.agents/skills/neon-postgres/
 /skills-lock.json
+preflight.yml
