@@ -23,6 +23,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { f32 } from "./lib/figma-variables-sync.mjs";
+import { ignoredTokenGroupLabel, isIgnoredTokenName } from "./lib/ignored-token-groups.mjs";
 import { assertTokenLint } from "./lib/token-lint.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -88,6 +89,7 @@ function braceAliasPath(value) {
 // ---- Pass 1: read every collection/mode, collect token paths + per-mode raw token objects ----
 // perColl[collName] = { order: [path...], modes: { modeId: Map<path, tokenObj> } }
 const perColl = {};
+const ignoredPaths = new Set();
 for (const coll of COLLECTIONS) {
   const order = [];
   const seen = new Set();
@@ -98,6 +100,10 @@ for (const coll of COLLECTIONS) {
     const map = new Map();
     walk(json, [], (p, tok) => {
       const path = p.join("/");
+      if (isIgnoredTokenName(path)) {
+        ignoredPaths.add(`${coll.name}/${path}`);
+        return;
+      }
       map.set(path, tok);
       if (!seen.has(path)) {
         seen.add(path);
@@ -130,6 +136,7 @@ const variables = {};
 const collectionsOut = [];
 let aliasResolved = 0;
 const aliasUnresolved = [];
+const archivedReferences = [];
 
 for (const coll of COLLECTIONS) {
   const { order, modes } = perColl[coll.name];
@@ -146,6 +153,12 @@ for (const coll of COLLECTIONS) {
       if (!tok) continue;
       const alias = tok.$extensions?.["com.figma.aliasData"];
       if (alias && typeof alias.targetVariableName === "string") {
+        if (isIgnoredTokenName(alias.targetVariableName)) {
+          archivedReferences.push(
+            `${coll.name}/${path} [${mode.file}] → ${alias.targetVariableSetName}/${alias.targetVariableName}`,
+          );
+          continue;
+        }
         const targetColl = alias.targetVariableSetName;
         const targetId = idForCollPath(targetColl, alias.targetVariableName);
         if (targetId) {
@@ -159,6 +172,10 @@ for (const coll of COLLECTIONS) {
         // fall through to raw resolved value
       }
       const bracePath = braceAliasPath(tok.$value);
+      if (bracePath && isIgnoredTokenName(bracePath)) {
+        archivedReferences.push(`${coll.name}/${path} [${mode.file}] → {${bracePath}}`);
+        continue;
+      }
       if (bracePath) {
         const targetId =
           idForCollPath(coll.name, bracePath) ??
@@ -203,6 +220,12 @@ output.collections.sort(
   (a, b) => DISPLAY_ORDER.indexOf(a.id) - DISPLAY_ORDER.indexOf(b.id)
 );
 
+if (archivedReferences.length) {
+  console.error(`归档分组仍被组外 Token 引用，已停止写入（${archivedReferences.length} 处）`);
+  archivedReferences.slice(0, 20).forEach((line) => console.error(`  ${line}`));
+  process.exit(1);
+}
+
 try {
   assertTokenLint(output);
 } catch (error) {
@@ -216,5 +239,6 @@ const total = Object.keys(variables).length;
 console.log(`Wrote ${total} variables across ${collectionsOut.length} collections to ${outPath}`);
 collectionsOut.forEach((c) => console.log(`  - ${c.name}: ${c.variableIds.length} tokens`));
 console.log(`Aliases resolved: ${aliasResolved}`);
+console.log(`Ignored archived groups: ${ignoredPaths.size}（${ignoredTokenGroupLabel()}）`);
 console.log(`Aliases unresolved (fell back to raw value): ${aliasUnresolved.length}`);
 aliasUnresolved.slice(0, 20).forEach((u) => console.log(`    ! ${u}`));

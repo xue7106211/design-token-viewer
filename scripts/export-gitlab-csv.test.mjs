@@ -142,6 +142,8 @@ describe("GitLab CSV", () => {
     expect(result.ok).toBe(true);
     expect(result.report.rows).toBe(result.report.variableCount + result.report.textStyleCount);
     expect(result.rows.filter((row) => row.layer === "TextStyle").every((row) => row.lineHeight === "Auto")).toBe(true);
+    expect(result.rows.some((row) => row.group === "miuix_legacy" || row.group.startsWith("miuix_legacy/"))).toBe(false);
+    expect(result.report.omitted).toBeGreaterThan(0);
 
     const red = result.rows.find((row) => row.name === "miuix_ref_red_opacity_level_100");
     expect(red.Light).toBe("#1AFA382E");
