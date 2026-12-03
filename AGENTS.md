@@ -287,8 +287,9 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 3. **识别真实运行数据**：明确区分 DTCG 源、`src/data/sample-tokens-hyperos4.json` 种子和 repository 中已有的 `hyperos4.currentJson`。页面读取协作文档，`/api/export` 未指定快照时也以该文档的 `currentJson` 为源；更新种子不会自动覆盖已有文档。service 对旧文档的 description/scopes 展示层补齐不等于 `currentJson` 已同步。
 4. **同步已有文档**：读取当前 revision，导入前必须创建快照，再调用 `POST /api/token-document/import`。请求头必须包含 `x-document-id: hyperos4`，请求体必须为 `{ json, revision, actor: { actorName, actorClientId } }`，其中 `json` 是新种子对象。禁止直接删除或手改 `.data/collaboration-store.json`。
 5. **最终验收**：重新读取文档并调用 `/api/export?format=json`。接口返回 `{ format, code }`，应比较 `JSON.parse(code)` 与 `src/data/sample-tokens-hyperos4.json`，并确认 revision 已增加、总变量数及各 Collection 数量符合转换报告、无悬空别名、Light/Dark 模式值完整。
+6. **生成当天 CSV**：数据库或协作文档写入成功后，必须立刻生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`，并把路径、行数和相对上一份 CSV 的差异告诉用户。CSV 不进 Git，由人工放进 GitLab OS5token。来源必须是刚刚写入并验收通过的文档（与导出 JSON 深度一致的那份 Native JSON）：用 `nativeToCanonical` 转成规范快照，再运行 `node scripts/export-gitlab-csv.mjs --snapshot <快照> --out exports/HyperOS_Design_Token_YYYYMMDD.csv`。不要用尚未包含本次写入的 `figma-token/figma-variables.json` 基线，否则 CSV 会漏掉这次同步。未生成 CSV、未把文件交给用户，不得报告同步完成。
 
-只有第 5 步全部通过，才可对用户确认应用数据和导出结果已经更新。
+只有第 5 步和第 6 步全部通过，才可对用户确认应用数据、导出结果和 CSV 已经更新。
 
 ### 通过 Figma MCP 同步 HyperOS 5（替代第 1–2 步的 DTCG 导出）
 
@@ -303,6 +304,8 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 Text Style：Figma 本地 Text Style 一并导出，一个样式 = Semantic Token 下一个 `text_style/<样式名>` TYPOGRAPHY Token（Light/Dark 同值，位于 Collection 末尾、按 Figma 顺序），新增 / 修改 / 删除均以 Figma 为准，id 按名称复用。字段绑定了 Variable 时写为字段别名（如 `fontSize → Reference Token/number/font_size/miuix_ref_font_size_32`），保留「Text Style → Variable」引用链，`referencedBy` 可反查；未绑定的字段写字面值（letterSpacing 为像素，PERCENT 按字号换算；letterSpacing / paragraphSpacing 为 0 时省略）。`lineHeight` 一律写成 `AUTO`：不读取 Figma 里的定高、百分比或行高变量绑定，也不因此中止同步。变量表里的行高数值 Token（如 `miuix_ref_line_height_*`）保留，不删除也不修改。引用非本地变量或引用类型不符时整体中止。Figma Text Style 无 codeSyntax，沿用目标文档已有值，新增时默认 `{ ANDROID: 样式名 }`。非 `text_style/` 分组的 TYPOGRAPHY Token 原样保留。
 
 日常同步用一条命令：先 `npm run figma:plugin` 把增量包存到 `/tmp/figma-delta`，再 `npm run token:preview` 看 Neon 差异和当天 CSV，确认后 `npm run token:sync` 写入 Neon 并生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`。CSV 不进 Git，由人工放进 GitLab OS5token。`figma-dtcg-to-sample.mjs` 保留为备用，不是主流程。两条路径写入种子、协作文档、数据库和 CSV 时都跳过 `miuix_legacy/`；Figma 基线仍保留该分组，用来对齐校验和。
+
+无论走 Figma MCP、`npm run token:sync`，还是 DTCG / API 导入，只要写入了 Neon 或协作文档，都必须生成当天 CSV 并把路径交给用户。`token:sync` 已包含这一步；若本次只通过 API 导入、没有跑 `token:sync`，仍按上面第 6 步从刚写入的文档生成，不能等用户追问。
 
 `--db` 直接写 Neon 生产库。当前 shell 没有 `DATABASE_URL` 时，用已登录的 Neon CLI 读取项目 **HyperToken**（`silent-credit-67315295`）的连接串，不要向用户索要 URL：
 
@@ -350,7 +353,7 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 
 - 新解析格式 → `src/lib/parsers/` 新增 parser + 更新 format-detector + index.ts
 - 新增一套 Token 表 → 更新 `client.ts` 的 `TOKEN_DOCUMENTS` + `server.ts` 的 `DOCUMENTS` + 放置种子 JSON（无需改库）
-- HyperOS 5 数据更新 → 必须完整执行上文“HyperOS 5 数据更新强制流程”；替换 DTCG、生成种子或导入文档中的任一步都不能单独视为完成，最终以导出 JSON 与种子深度一致为准
+- HyperOS 5 数据更新 → 必须完整执行上文“HyperOS 5 数据更新强制流程”；替换 DTCG、生成种子、导入文档或写入数据库后，还须生成当天 CSV 并交给用户。任一步都不能单独视为完成，最终以导出 JSON 与种子深度一致、且 `exports/HyperOS_Design_Token_YYYYMMDD.csv` 已给出为准
 - 新代码导出格式 → `src/lib/code-generators/` 新增 generator + 更新 index.ts + `CodeFormat` 类型
 - 新 UI 组件 → `src/components/features/` (业务) 或 `ui/` (通用)
 - 新纯逻辑 → `src/lib/` + 同目录 `*.test.ts`

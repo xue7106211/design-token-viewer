@@ -19,6 +19,7 @@ HyperOS 5 数据有多层：权威输入可以是 **DTCG 导出**（`figma-token
 4. **数值经 float32 最短十进制消毒**。Figma 以 float32 存储 NUMBER 与 COLOR 通道；`figma-dtcg-to-sample.mjs` 与 `scripts/lib/figma-variables-sync.mjs` 写入种子时必须经过 `f32()`（例如 `0.699999988079071` → `0.7`）。只改转换脚本却不更新种子中的对应脏值是错误的。
 5. **重命名需要考虑已有文档**。种子只在文档首次创建时灌入，所以修改种子不会更新已部署的 `currentJson`。对已有 Token 的重命名或删除，PR 必须提供同步方式（按 AGENTS.md「HyperOS 5 数据更新强制流程」先建快照、再走 `/api/token-document/import` / `--db`），或者在描述中明确说明只更新了源和种子；PR 描述不能声称线上或应用文档已同步。
 6. **写库或调用 API 的脚本保留安全措施**：写入前创建快照、记录 `import_document` 日志、使 revision 增加、支持 `DRY_RUN=1`，写入后重新读取并校验。不得直接删除或手改 `.data/collaboration-store.json`。
+7. **写入数据库后生成当天 CSV**。Neon 或协作文档一旦写入成功，必须立刻生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv` 并把路径交给用户，不能等用户追问。CSV 不进 Git。来源必须是刚写入并与导出 JSON 深度一致的文档，经 `nativeToCanonical` 后交给 `scripts/export-gitlab-csv.mjs`。不要用尚未包含本次写入的 `figma-token/figma-variables.json` 基线。`npm run token:sync` 已包含这一步；只走 API 导入时仍须单独生成。
 
 漏掉任一条，都会让源、种子与应用中显示和导出的数据悄悄分叉；这类分叉很难通过界面发现，而导出的 Android XML / CSS 会直接交付给开发。
 
