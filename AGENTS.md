@@ -202,7 +202,7 @@ repository 在配置 `DATABASE_URL` 时使用 PostgreSQL；非 production 且未
 - `TokenCollection` — 集合 (id, name, modes, tokenIds)
 - `TokenTreeNode` — 树节点 (label, path, children, tokenId?, tokenType?, tokenCount)
 - `TokenType` — "COLOR" | "NUMBER" | "STRING" | "BOOLEAN" | "TYPOGRAPHY"
-- `RawTypographyValue` / `TypographyValue` — TYPOGRAPHY 的原始值（每字段可为具体值或 ALIAS）与解析值（fontFamily、fontStyle、fontSize、lineHeight，可选 letterSpacing、paragraphSpacing；fontSize 等为像素）。`lineHeight` 也可以是 `{ type: "AUTO" }` / 解析值 `"AUTO"`，界面显示 `Auto`。工具函数在 `src/lib/typography.ts`
+- `RawTypographyValue` / `TypographyValue` — TYPOGRAPHY 的原始值（每字段可为具体值或 ALIAS）与解析值（fontFamily、fontStyle、fontSize、lineHeight，可选 letterSpacing、paragraphSpacing；fontSize 等为像素）。`lineHeight` 可以是像素 NUMBER、`{ type: "AUTO" }`（界面显示 `Auto`），或 `{ type: "PERCENT", value: 140 }`（界面显示 `140%`，表示字号的 140%）。工具函数在 `src/lib/typography.ts`
 - `CodeFormat` — "css" | "android"
 - `ViewMode` — "grid" | "list"
 
@@ -257,7 +257,7 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 ## 支持的 JSON 格式
 
 1. **Figma Native** — `{ collections: [...], variables: { [id]: { valuesByMode, description?, scopes?, codeSyntax?, ... } } }`
-   - 扩展类型 `TYPOGRAPHY`（Figma 本身不导出）：一个 Figma Text Style = 一个 Token，不拆成多个变量。`valuesByMode[modeId]` 为整体 `ALIAS`（指向另一个 TYPOGRAPHY Token），或 `{ "type": "TYPOGRAPHY", "value": { "fontFamily": F, "fontStyle": F, "fontSize": F, "lineHeight": F, "letterSpacing"?: F, "paragraphSpacing"?: F } }`，其中每个 F 为 `{ "type": "STRING"|"NUMBER", "value": … }` 或 `{ "type": "ALIAS", "id": "var_…" }`。Text Style 的 `lineHeight` 固定为 `{ "type": "AUTO" }`
+   - 扩展类型 `TYPOGRAPHY`（Figma 本身不导出）：一个 Figma Text Style = 一个 Token，不拆成多个变量。`valuesByMode[modeId]` 为整体 `ALIAS`（指向另一个 TYPOGRAPHY Token），或 `{ "type": "TYPOGRAPHY", "value": { "fontFamily": F, "fontStyle": F, "fontSize": F, "lineHeight": F, "letterSpacing"?: F, "paragraphSpacing"?: F } }`，其中每个 F 为 `{ "type": "STRING"|"NUMBER", "value": … }` 或 `{ "type": "ALIAS", "id": "var_…" }`。直接位于 `sp/`、`dp/` 下的 Text Style，`lineHeight` 固定为 `{ "type": "AUTO" }`。路径分段为 `calendar`、`clock`、`dialog` 的样式保留 Figma 实际行高：像素 NUMBER、变量别名，或 `{ "type": "PERCENT", "value": 140 }`
 2. **Variables2CSS** — `{ collections: [{ name, modes, variables: [{ name, type, values }] }] }`
 
 检测逻辑在 `format-detector.ts`，通过结构特征自动判断。Figma Native parser 与 `rebuildRawJSON` 保留 `description/scopes/codeSyntax`；Variables2CSS 不提供同等的别名与 Figma metadata 保真能力。
@@ -301,7 +301,7 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 
 行为约定：变量 id 按「Collection 名 + 变量名」复用目标文档已有 id，Figma 中改名视为删除 + 新增；同步以 Figma 为准，会覆盖应用内对同名变量的编辑和排序。
 
-Text Style：Figma 本地 Text Style 一并导出，一个样式 = Semantic Token 下一个 `text_style/<样式名>` TYPOGRAPHY Token（Light/Dark 同值，位于 Collection 末尾、按 Figma 顺序），新增 / 修改 / 删除均以 Figma 为准，id 按名称复用。字段绑定了 Variable 时写为字段别名（如 `fontSize → Reference Token/number/font_size/miuix_ref_font_size_32`），保留「Text Style → Variable」引用链，`referencedBy` 可反查；未绑定的字段写字面值（letterSpacing 为像素，PERCENT 按字号换算；letterSpacing / paragraphSpacing 为 0 时省略）。`lineHeight` 一律写成 `AUTO`：不读取 Figma 里的定高、百分比或行高变量绑定，也不因此中止同步。变量表里的行高数值 Token（如 `miuix_ref_line_height_*`）保留，不删除也不修改。引用非本地变量或引用类型不符时整体中止。Figma Text Style 无 codeSyntax，沿用目标文档已有值，新增时默认 `{ ANDROID: 样式名 }`。非 `text_style/` 分组的 TYPOGRAPHY Token 原样保留。
+Text Style：Figma 本地 Text Style 一并导出，一个样式 = Semantic Token 下一个 `text_style/<样式名>` TYPOGRAPHY Token（Light/Dark 同值，位于 Collection 末尾、按 Figma 顺序），新增 / 修改 / 删除均以 Figma 为准，id 按名称复用。字段绑定了 Variable 时写为字段别名（如 `fontSize → Reference Token/number/font_size/miuix_ref_font_size_32`），保留「Text Style → Variable」引用链，`referencedBy` 可反查；未绑定的字段写字面值（letterSpacing 为像素，PERCENT 按字号换算；letterSpacing / paragraphSpacing 为 0 时省略）。`lineHeight` 默认写成 `AUTO`（样式路径不含 `calendar`、`clock`、`dialog` 分段时，不读取 Figma 定高、百分比或行高变量绑定）。这三个分组按 Figma 实际行高写入，规则集中在 `textStyleUsesActualLineHeight`：`AUTO` 仍为 `{ type: "AUTO" }`；未绑定定高写像素 NUMBER；绑定变量写字段别名；百分比写 `{ type: "PERCENT", value }`（float32 归一，例如 140，不换算成像素）。其他行高单位中止同步。后续新增要保留实际行高的分组时，只改这个函数里的分组名单。变量表里的行高数值 Token（如 `miuix_ref_line_height_*`）保留，不删除也不修改。引用非本地变量或引用类型不符时整体中止。Figma Text Style 无 codeSyntax，沿用目标文档已有值，新增时默认 `{ ANDROID: 样式名 }`。非 `text_style/` 分组的 TYPOGRAPHY Token 原样保留。
 
 日常同步用一条命令：先 `npm run figma:plugin` 把增量包存到 `/tmp/figma-delta`，再 `npm run token:preview` 看 Neon 差异和当天 CSV，确认后 `npm run token:sync` 写入 Neon 并生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`。CSV 不进 Git，由人工放进 GitLab OS5token。`figma-dtcg-to-sample.mjs` 保留为备用，不是主流程。两条路径写入种子、协作文档、数据库和 CSV 时都跳过 `miuix_legacy/`；Figma 基线仍保留该分组，用来对齐校验和。
 
@@ -375,7 +375,7 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 - 导出支持 Android XML、CSS、JSON；来源可选当前过滤结果、当前文档全部 Collection 或版本快照。“全部”JSON 使用 currentJson，“当前”JSON 由可见 Token 重建
 - 快照来源在导出对话框显示的 Token 数当前取自当前可见 Token，不代表快照内容的精确数量
 - 变更日志与快照保存在当前服务端文档中。读取日志按文档倒序分页，最多返回最新 500 条，并带总条数。ChangeLog Store 只缓存这一页，切换文档不会删除服务端记录。文档保存和对应日志写入在同一次 `transact` 中提交，日志写入失败时文档修改会回滚
-- TYPOGRAPHY 字段别名计入目标 Token 的 referencedBy；任一字段缺失、引用缺失或类型不符时整个 Token 解析为错误 STRING。`lineHeight` 为 `{ type: "AUTO" }` 时解析为 `"AUTO"`，不报错。`isAlias` 仅表示整体别名。导出：CSS 为 `font` 简写（定高 `500 32px/42px "MiSans"`，AUTO 为 `500 32px/normal "MiSans"`，不含 letterSpacing）；Android 为 `<style>`，字段别名暂输出解析后的字面值（textSize 用 sp，定高 lineHeight 用 sp，AUTO 不输出 `android:lineHeight`，fontStyle → `android:textFontWeight`，letterSpacing px → em，不输出 paragraphSpacing），整体别名输出 `parent`。界面把 AUTO 显示为 `Auto`。编辑弹窗暂不支持编辑 TYPOGRAPHY 字段值
+- TYPOGRAPHY 字段别名计入目标 Token 的 referencedBy；任一字段缺失、引用缺失或类型不符时整个 Token 解析为错误 STRING。`lineHeight` 为 `{ type: "AUTO" }` 时解析为 `"AUTO"`，不报错。`isAlias` 仅表示整体别名。导出：CSS 为 `font` 简写（定高 `500 32px/42px "MiSans"`，AUTO 为 `500 32px/normal "MiSans"`，不含 letterSpacing）；Android 为 `<style>`，字段别名暂输出解析后的字面值（textSize 用 sp，定高 lineHeight 用 sp，AUTO 不输出 `android:lineHeight`，fontStyle → `android:textFontWeight`，letterSpacing px → em，不输出 paragraphSpacing），整体别名输出 `parent`。界面把 AUTO 显示为 `Auto`，百分比显示为 `140%`。CSS 百分比写进 `font` 简写（`500 16px/140% "MiSans"`）。Android 的 `android:lineHeight` 只接受尺寸，百分比按已解析字号换算成 sp（16 × 140% → `22.4sp`）；Token、界面、CSS 和 CSV 仍保留 `140%`。编辑弹窗暂不支持编辑 TYPOGRAPHY 字段值
 - HyperOS 5 的 Text Style 位于 Semantic Token 的 `text_style/` 分组，只由 Figma MCP 同步（`sync-figma-variables.mjs`）从 Figma 写入。DTCG 转换脚本不生成 Text Style，走 DTCG 备用流程后需要再跑一次 Figma MCP 同步补齐
 - Semantic Token 顶层树组固定为 `bg → fill → stroke → text → mask → margin → padding → gap → radius → text_style`；其他 Collection 和子组维持自然排序
 - 分组名显示统一使用 `src/components/features/group-label.tsx`：保留原始名称，不做大小写或下划线转换；父级路径为浅色，末段为正文色。表格、网格、别名选择器和“编辑分组”下拉都用它；侧边栏树每级只显示本级原始名称。搜索、复制、重命名、导出和日志一律使用原始名称，不得引入第二套“显示名”

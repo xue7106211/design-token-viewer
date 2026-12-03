@@ -3,6 +3,7 @@ import { readFileSync } from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
 import { exportGitlabCsv, formatColor, formatNumber, renderGitlabCsv, roleFromName, snapshotFromDelta } from "./export-gitlab-csv.mjs";
+import { textStyleUsesActualLineHeight } from "./lib/figma-variables-sync.mjs";
 
 function collection(name, variables) {
   return { name, modes: ["Light", "Dark"], variables };
@@ -130,6 +131,52 @@ describe("GitLab CSV", () => {
     expect(result.rows.every((row) => row.layer !== "TextStyle" || row.lineHeight === "Auto")).toBe(true);
   });
 
+  it("calendar、clock、dialog 的行高写入像素、百分比或别名解析值", () => {
+    const withLineHeights = structuredClone(snapshot);
+    withLineHeights.collections[0].variables.push(
+      ["number/line_height/miuix_ref_line_height_42", "FLOAT", [42, 42], [], "", {}]
+    );
+    withLineHeights.textStyles.push(
+      ["dp/calendar/miuix_text_style_calendar_day_number_regular_dp", "", [
+        ["fontFamily", "MiSans"],
+        ["fontStyle", "Regular"],
+        ["fontSize", 80],
+        ["lineHeight", 66],
+      ]],
+      ["sp/dialog/miuix_text_style_dialog_body_regular_sp", "", [
+        ["fontFamily", "MiSans"],
+        ["fontStyle", "Regular"],
+        ["fontSize", ["@", "Reference Token", "number/font_size/miuix_ref_font_size_32"]],
+        ["lineHeight", ["%", 140]],
+      ]],
+      ["sp/calendar/miuix_text_style_calendar_detail_number_demibold_sp", "", [
+        ["fontFamily", "MiSans"],
+        ["fontStyle", "Demibold"],
+        ["fontSize", 36],
+        ["lineHeight", ["@", "Reference Token", "number/line_height/miuix_ref_line_height_42"]],
+      ]]
+    );
+    const broken = structuredClone(withLineHeights);
+    broken.collections[1].variables[0][2][1] = ["@", "Reference Token", "solid/white/kit/miuix_ref_white_solid_kit_level_1000"];
+    const result = exportGitlabCsv(broken);
+    expect(result.ok).toBe(true);
+    expect(result.rows.find((row) => row.name === "miuix_text_style_calendar_day_number_regular_dp")).toMatchObject({
+      group: "dp/calendar",
+      lineHeight: "66",
+      unit: "dp",
+    });
+    expect(result.rows.find((row) => row.name === "miuix_text_style_dialog_body_regular_sp")).toMatchObject({
+      group: "sp/dialog",
+      lineHeight: "140%",
+      fontSize: "32",
+    });
+    expect(result.rows.find((row) => row.name === "miuix_text_style_calendar_detail_number_demibold_sp")).toMatchObject({
+      lineHeight: "42",
+      boundVariables: "lineHeight=miuix_ref_line_height_42",
+    });
+    expect(result.rows.find((row) => row.name === "miuix_text_style_body_large_regular_sp").lineHeight).toBe("Auto");
+  });
+
   it("未解析别名使导出失败", () => {
     const result = exportGitlabCsv(snapshot);
     expect(result.ok).toBe(false);
@@ -141,7 +188,11 @@ describe("GitLab CSV", () => {
     const result = exportGitlabCsv(baseline);
     expect(result.ok).toBe(true);
     expect(result.report.rows).toBe(result.report.variableCount + result.report.textStyleCount);
-    expect(result.rows.filter((row) => row.layer === "TextStyle").every((row) => row.lineHeight === "Auto")).toBe(true);
+    expect(
+      result.rows
+        .filter((row) => row.layer === "TextStyle" && !textStyleUsesActualLineHeight(`${row.group}/${row.name}`))
+        .every((row) => row.lineHeight === "Auto")
+    ).toBe(true);
     expect(result.rows.some((row) => row.group === "miuix_legacy" || row.group.startsWith("miuix_legacy/"))).toBe(false);
     expect(result.report.omitted).toBeGreaterThan(0);
 
