@@ -202,7 +202,7 @@ repository 在配置 `DATABASE_URL` 时使用 PostgreSQL；非 production 且未
 - `TokenCollection` — 集合 (id, name, modes, tokenIds)
 - `TokenTreeNode` — 树节点 (label, path, children, tokenId?, tokenType?, tokenCount)
 - `TokenType` — "COLOR" | "NUMBER" | "STRING" | "BOOLEAN" | "TYPOGRAPHY"
-- `RawTypographyValue` / `TypographyValue` — TYPOGRAPHY 的原始值（每字段可为具体值或 ALIAS）与解析值（fontFamily、fontStyle、fontSize、lineHeight，可选 letterSpacing、paragraphSpacing；fontSize 等为像素）。`lineHeight` 也可以是 `{ type: "AUTO" }` / 解析值 `"AUTO"`，界面显示 `Auto`。工具函数在 `src/lib/typography.ts`
+- `RawTypographyValue` / `TypographyValue` — TYPOGRAPHY 的原始值（每字段可为具体值或 ALIAS）与解析值（fontFamily、fontStyle、fontSize、lineHeight，可选 letterSpacing、paragraphSpacing；fontSize 等为像素）。`lineHeight` 可以是像素 NUMBER、`{ type: "AUTO" }`（界面显示 `Auto`），或 `{ type: "PERCENT", value: 140 }`（界面显示 `140%`，表示字号的 140%）。工具函数在 `src/lib/typography.ts`
 - `CodeFormat` — "css" | "android"
 - `ViewMode` — "grid" | "list"
 
@@ -257,7 +257,7 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 ## 支持的 JSON 格式
 
 1. **Figma Native** — `{ collections: [...], variables: { [id]: { valuesByMode, description?, scopes?, codeSyntax?, ... } } }`
-   - 扩展类型 `TYPOGRAPHY`（Figma 本身不导出）：一个 Figma Text Style = 一个 Token，不拆成多个变量。`valuesByMode[modeId]` 为整体 `ALIAS`（指向另一个 TYPOGRAPHY Token），或 `{ "type": "TYPOGRAPHY", "value": { "fontFamily": F, "fontStyle": F, "fontSize": F, "lineHeight": F, "letterSpacing"?: F, "paragraphSpacing"?: F } }`，其中每个 F 为 `{ "type": "STRING"|"NUMBER", "value": … }` 或 `{ "type": "ALIAS", "id": "var_…" }`。Text Style 的 `lineHeight` 固定为 `{ "type": "AUTO" }`
+   - 扩展类型 `TYPOGRAPHY`（Figma 本身不导出）：一个 Figma Text Style = 一个 Token，不拆成多个变量。`valuesByMode[modeId]` 为整体 `ALIAS`（指向另一个 TYPOGRAPHY Token），或 `{ "type": "TYPOGRAPHY", "value": { "fontFamily": F, "fontStyle": F, "fontSize": F, "lineHeight": F, "letterSpacing"?: F, "paragraphSpacing"?: F } }`，其中每个 F 为 `{ "type": "STRING"|"NUMBER", "value": … }` 或 `{ "type": "ALIAS", "id": "var_…" }`。直接位于 `sp/`、`dp/` 下的 Text Style，`lineHeight` 固定为 `{ "type": "AUTO" }`。路径分段为 `calendar`、`clock`、`dialog` 的样式保留 Figma 实际行高：像素 NUMBER、变量别名，或 `{ "type": "PERCENT", "value": 140 }`
 2. **Variables2CSS** — `{ collections: [{ name, modes, variables: [{ name, type, values }] }] }`
 
 检测逻辑在 `format-detector.ts`，通过结构特征自动判断。Figma Native parser 与 `rebuildRawJSON` 保留 `description/scopes/codeSyntax`；Variables2CSS 不提供同等的别名与 Figma metadata 保真能力。
@@ -287,8 +287,9 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 3. **识别真实运行数据**：明确区分 DTCG 源、`src/data/sample-tokens-hyperos4.json` 种子和 repository 中已有的 `hyperos4.currentJson`。页面读取协作文档，`/api/export` 未指定快照时也以该文档的 `currentJson` 为源；更新种子不会自动覆盖已有文档。service 对旧文档的 description/scopes 展示层补齐不等于 `currentJson` 已同步。
 4. **同步已有文档**：读取当前 revision，导入前必须创建快照，再调用 `POST /api/token-document/import`。请求头必须包含 `x-document-id: hyperos4`，请求体必须为 `{ json, revision, actor: { actorName, actorClientId } }`，其中 `json` 是新种子对象。禁止直接删除或手改 `.data/collaboration-store.json`。
 5. **最终验收**：重新读取文档并调用 `/api/export?format=json`。接口返回 `{ format, code }`，应比较 `JSON.parse(code)` 与 `src/data/sample-tokens-hyperos4.json`，并确认 revision 已增加、总变量数及各 Collection 数量符合转换报告、无悬空别名、Light/Dark 模式值完整。
+6. **生成当天 CSV**：数据库或协作文档写入成功后，必须立刻生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`，并把路径、行数和相对上一份 CSV 的差异告诉用户。CSV 不进 Git，由人工放进 GitLab OS5token。来源必须是刚刚写入并验收通过的文档（与导出 JSON 深度一致的那份 Native JSON）：用 `nativeToCanonical` 转成规范快照，再运行 `node scripts/export-gitlab-csv.mjs --snapshot <快照> --out exports/HyperOS_Design_Token_YYYYMMDD.csv`。不要用尚未包含本次写入的 `figma-token/figma-variables.json` 基线，否则 CSV 会漏掉这次同步。未生成 CSV、未把文件交给用户，不得报告同步完成。
 
-只有第 5 步全部通过，才可对用户确认应用数据和导出结果已经更新。
+只有第 5 步和第 6 步全部通过，才可对用户确认应用数据、导出结果和 CSV 已经更新。
 
 ### 通过 Figma MCP 同步 HyperOS 5（替代第 1–2 步的 DTCG 导出）
 
@@ -300,9 +301,11 @@ UI：`changelog-dialog.tsx` 提供日志查看对话框（sidebar 底部入口�
 
 行为约定：变量 id 按「Collection 名 + 变量名」复用目标文档已有 id，Figma 中改名视为删除 + 新增；同步以 Figma 为准，会覆盖应用内对同名变量的编辑和排序。
 
-Text Style：Figma 本地 Text Style 一并导出，一个样式 = Semantic Token 下一个 `text_style/<样式名>` TYPOGRAPHY Token（Light/Dark 同值，位于 Collection 末尾、按 Figma 顺序），新增 / 修改 / 删除均以 Figma 为准，id 按名称复用。字段绑定了 Variable 时写为字段别名（如 `fontSize → Reference Token/number/font_size/miuix_ref_font_size_32`），保留「Text Style → Variable」引用链，`referencedBy` 可反查；未绑定的字段写字面值（letterSpacing 为像素，PERCENT 按字号换算；letterSpacing / paragraphSpacing 为 0 时省略）。`lineHeight` 一律写成 `AUTO`：不读取 Figma 里的定高、百分比或行高变量绑定，也不因此中止同步。变量表里的行高数值 Token（如 `miuix_ref_line_height_*`）保留，不删除也不修改。引用非本地变量或引用类型不符时整体中止。Figma Text Style 无 codeSyntax，沿用目标文档已有值，新增时默认 `{ ANDROID: 样式名 }`。非 `text_style/` 分组的 TYPOGRAPHY Token 原样保留。
+Text Style：Figma 本地 Text Style 一并导出，一个样式 = Semantic Token 下一个 `text_style/<样式名>` TYPOGRAPHY Token（Light/Dark 同值，位于 Collection 末尾、按 Figma 顺序），新增 / 修改 / 删除均以 Figma 为准，id 按名称复用。字段绑定了 Variable 时写为字段别名（如 `fontSize → Reference Token/number/font_size/miuix_ref_font_size_32`），保留「Text Style → Variable」引用链，`referencedBy` 可反查；未绑定的字段写字面值（letterSpacing 为像素，PERCENT 按字号换算；letterSpacing / paragraphSpacing 为 0 时省略）。`lineHeight` 默认写成 `AUTO`（样式路径不含 `calendar`、`clock`、`dialog` 分段时，不读取 Figma 定高、百分比或行高变量绑定）。这三个分组按 Figma 实际行高写入，规则集中在 `textStyleUsesActualLineHeight`：`AUTO` 仍为 `{ type: "AUTO" }`；未绑定定高写像素 NUMBER；绑定变量写字段别名；百分比写 `{ type: "PERCENT", value }`（float32 归一，例如 140，不换算成像素）。其他行高单位中止同步。后续新增要保留实际行高的分组时，只改这个函数里的分组名单。变量表里的行高数值 Token（如 `miuix_ref_line_height_*`）保留，不删除也不修改。引用非本地变量或引用类型不符时整体中止。Figma Text Style 无 codeSyntax，沿用目标文档已有值，新增时默认 `{ ANDROID: 样式名 }`。非 `text_style/` 分组的 TYPOGRAPHY Token 原样保留。
 
 日常同步用一条命令：先 `npm run figma:plugin` 把增量包存到 `/tmp/figma-delta`，再 `npm run token:preview` 看 Neon 差异和当天 CSV，确认后 `npm run token:sync` 写入 Neon 并生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`。CSV 不进 Git，由人工放进 GitLab OS5token。`figma-dtcg-to-sample.mjs` 保留为备用，不是主流程。两条路径写入种子、协作文档、数据库和 CSV 时都跳过 `miuix_legacy/`；Figma 基线仍保留该分组，用来对齐校验和。
+
+无论走 Figma MCP、`npm run token:sync`，还是 DTCG / API 导入，只要写入了 Neon 或协作文档，都必须生成当天 CSV 并把路径交给用户。`token:sync` 已包含这一步；若本次只通过 API 导入、没有跑 `token:sync`，仍按上面第 6 步从刚写入的文档生成，不能等用户追问。
 
 `--db` 直接写 Neon 生产库。当前 shell 没有 `DATABASE_URL` 时，用已登录的 Neon CLI 读取项目 **HyperToken**（`silent-credit-67315295`）的连接串，不要向用户索要 URL：
 
@@ -350,7 +353,7 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 
 - 新解析格式 → `src/lib/parsers/` 新增 parser + 更新 format-detector + index.ts
 - 新增一套 Token 表 → 更新 `client.ts` 的 `TOKEN_DOCUMENTS` + `server.ts` 的 `DOCUMENTS` + 放置种子 JSON（无需改库）
-- HyperOS 5 数据更新 → 必须完整执行上文“HyperOS 5 数据更新强制流程”；替换 DTCG、生成种子或导入文档中的任一步都不能单独视为完成，最终以导出 JSON 与种子深度一致为准
+- HyperOS 5 数据更新 → 必须完整执行上文“HyperOS 5 数据更新强制流程”；替换 DTCG、生成种子、导入文档或写入数据库后，还须生成当天 CSV 并交给用户。任一步都不能单独视为完成，最终以导出 JSON 与种子深度一致、且 `exports/HyperOS_Design_Token_YYYYMMDD.csv` 已给出为准
 - 新代码导出格式 → `src/lib/code-generators/` 新增 generator + 更新 index.ts + `CodeFormat` 类型
 - 新 UI 组件 → `src/components/features/` (业务) 或 `ui/` (通用)
 - 新纯逻辑 → `src/lib/` + 同目录 `*.test.ts`
@@ -372,7 +375,7 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 - 导出支持 Android XML、CSS、JSON；来源可选当前过滤结果、当前文档全部 Collection 或版本快照。“全部”JSON 使用 currentJson，“当前”JSON 由可见 Token 重建
 - 快照来源在导出对话框显示的 Token 数当前取自当前可见 Token，不代表快照内容的精确数量
 - 变更日志与快照保存在当前服务端文档中。读取日志按文档倒序分页，最多返回最新 500 条，并带总条数。ChangeLog Store 只缓存这一页，切换文档不会删除服务端记录。文档保存和对应日志写入在同一次 `transact` 中提交，日志写入失败时文档修改会回滚
-- TYPOGRAPHY 字段别名计入目标 Token 的 referencedBy；任一字段缺失、引用缺失或类型不符时整个 Token 解析为错误 STRING。`lineHeight` 为 `{ type: "AUTO" }` 时解析为 `"AUTO"`，不报错。`isAlias` 仅表示整体别名。导出：CSS 为 `font` 简写（定高 `500 32px/42px "MiSans"`，AUTO 为 `500 32px/normal "MiSans"`，不含 letterSpacing）；Android 为 `<style>`，字段别名暂输出解析后的字面值（textSize 用 sp，定高 lineHeight 用 sp，AUTO 不输出 `android:lineHeight`，fontStyle → `android:textFontWeight`，letterSpacing px → em，不输出 paragraphSpacing），整体别名输出 `parent`。界面把 AUTO 显示为 `Auto`。编辑弹窗暂不支持编辑 TYPOGRAPHY 字段值
+- TYPOGRAPHY 字段别名计入目标 Token 的 referencedBy；任一字段缺失、引用缺失或类型不符时整个 Token 解析为错误 STRING。`lineHeight` 为 `{ type: "AUTO" }` 时解析为 `"AUTO"`，不报错。`isAlias` 仅表示整体别名。导出：CSS 为 `font` 简写（定高 `500 32px/42px "MiSans"`，AUTO 为 `500 32px/normal "MiSans"`，不含 letterSpacing）；Android 为 `<style>`，字段别名暂输出解析后的字面值（textSize 用 sp，定高 lineHeight 用 sp，AUTO 不输出 `android:lineHeight`，fontStyle → `android:textFontWeight`，letterSpacing px → em，不输出 paragraphSpacing），整体别名输出 `parent`。界面把 AUTO 显示为 `Auto`，百分比显示为 `140%`。CSS 百分比写进 `font` 简写（`500 16px/140% "MiSans"`）。Android 的 `android:lineHeight` 只接受尺寸，百分比按已解析字号换算成 sp（16 × 140% → `22.4sp`）；Token、界面、CSS 和 CSV 仍保留 `140%`。编辑弹窗暂不支持编辑 TYPOGRAPHY 字段值
 - HyperOS 5 的 Text Style 位于 Semantic Token 的 `text_style/` 分组，只由 Figma MCP 同步（`sync-figma-variables.mjs`）从 Figma 写入。DTCG 转换脚本不生成 Text Style，走 DTCG 备用流程后需要再跑一次 Figma MCP 同步补齐
 - Semantic Token 顶层树组固定为 `bg → fill → stroke → text → mask → margin → padding → gap → radius → text_style`；其他 Collection 和子组维持自然排序
 - 分组名显示统一使用 `src/components/features/group-label.tsx`：保留原始名称，不做大小写或下划线转换；父级路径为浅色，末段为正文色。表格、网格、别名选择器和“编辑分组”下拉都用它；侧边栏树每级只显示本级原始名称。搜索、复制、重命名、导出和日志一律使用原始名称，不得引入第二套“显示名”

@@ -26,6 +26,8 @@
  *      - 变量 id 按「Collection 名 + 变量名」复用目标文档已有 id，新增变量分配新的 var_N；
  *      - Figma Text Style → Semantic Token 下 text_style/<样式名> 的 TYPOGRAPHY Token（新增/修改/删除均以 Figma 为准），
  *        字段绑定的 Variable 转为字段别名，保留「Text Style → Reference Token」引用链；
+ *        行高默认 AUTO。路径分段为 calendar、clock、dialog 时保留 Figma 实际行高
+ *        （定高像素、行高变量别名、百分比；百分比不换算成像素）；
  *        其他 TYPOGRAPHY Token 原样保留，并校验字段引用仍有效；
  *      - --api / --db 写入前创建快照并记录 import_document 日志，写入后重新读取做深度比较。
  *

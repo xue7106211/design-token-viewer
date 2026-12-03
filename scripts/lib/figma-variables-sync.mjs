@@ -21,9 +21,29 @@
  *   - field 按 TEXT_STYLE_FIELDS 顺序；letterSpacing / paragraphSpacing 仅在绑定变量或非 0 时出现
  *   - value：绑定了 Variable 时为别名 ["@", Collection 名, 变量名]（保留引用链），否则为字面值
  *     （fontFamily / fontStyle 字符串；fontSize / letterSpacing / paragraphSpacing 像素数值）
- *   - lineHeight 固定为字符串 "AUTO"。定高、百分比和行高变量绑定都不读入，也不因此中止同步
+ *   - lineHeight：
+ *       默认（不在下列分组中）为字符串 "AUTO"。定高、百分比和行高变量绑定都不读入
+ *       路径分段恰好是 calendar、clock、dialog 时读取 Figma 实际行高：
+ *         AUTO → "AUTO"；未绑定定高 → 像素 number；绑定变量 → ["@", Collection, 变量名]；
+ *         百分比 → ["%", number]（float32 最短十进制，如 140，不换算成像素）
  *   - 哈希 = cyrb53(JSON.stringify(["@textStyle", ...entry]))
  */
+
+/** 这些 Text Style 分组保留 Figma 实际行高。匹配路径分段，不匹配样式名里的子串。 */
+export function textStyleUsesActualLineHeight(name) {
+  const groups = ["calendar", "clock", "dialog"];
+  return String(name).split("/").some((part) => groups.includes(part));
+}
+
+/** 从已写入的 Native 行高还原规范条目。默认分组一律 AUTO，避免把 Figma 定高重新带回来。 */
+export function canonicalLineHeight(styleName, field, aliasOf) {
+  if (!textStyleUsesActualLineHeight(styleName)) return "AUTO";
+  if (!field || field.type === "AUTO") return "AUTO";
+  if (field.type === "ALIAS") return aliasOf(field.id);
+  if (field.type === "PERCENT") return ["%", f32(field.value)];
+  if (field.type === "NUMBER") return f32(field.value);
+  throw new Error(`Text Style ${styleName}.lineHeight 无法编码：${JSON.stringify(field)}`);
+}
 
 export const DELTA_FORMAT = "figma-variables-delta@2";
 export const SNAPSHOT_FORMAT = "figma-variables@1";
@@ -151,7 +171,7 @@ async function pluginBody() {
     collections.push({ name: c.name, modes: c.modes.map((m) => m.name), hashes });
   }
   // Text Style：绑定了 Variable 的字段输出别名（保留引用链），否则输出像素字面值。
-  // lineHeight 一律 AUTO，不读取 Figma 的定高、百分比或变量绑定。
+  // 行高默认 AUTO。calendar / clock / dialog 分组读取 Figma 实际行高，见 textStyleUsesActualLineHeight。
   const textStyles = [];
   for (const s of styles) {
     const bound = s.boundVariables || {};
@@ -162,12 +182,25 @@ async function pluginBody() {
       unsupported.push(`${s.name}.${field} = ${value.unit}`);
       return null;
     };
+    let lineHeight = "AUTO";
+    if (textStyleUsesActualLineHeight(s.name)) {
+      const boundLineHeight = ref("lineHeight");
+      const lh = s.lineHeight;
+      if (boundLineHeight) lineHeight = boundLineHeight;
+      else if (!lh || lh.unit === "AUTO") lineHeight = "AUTO";
+      else if (lh.unit === "PIXELS") lineHeight = f32(lh.value);
+      else if (lh.unit === "PERCENT") lineHeight = ["%", f32(lh.value)];
+      else {
+        unsupported.push(`${s.name}.lineHeight = ${lh.unit}`);
+        lineHeight = null;
+      }
+    }
     const fields = [
       ["fontFamily", ref("fontFamily") ?? s.fontName.family],
       ["fontStyle", ref("fontStyle") ?? s.fontName.style],
       ["fontSize", ref("fontSize") ?? f32(s.fontSize)],
-      ["lineHeight", "AUTO"],
     ];
+    if (lineHeight !== null) fields.push(["lineHeight", lineHeight]);
     const letterSpacing = ref("letterSpacing") ?? px(s.letterSpacing, "letterSpacing");
     if (Array.isArray(letterSpacing) || letterSpacing) fields.push(["letterSpacing", letterSpacing]);
     const paragraphSpacing = ref("paragraphSpacing") ?? f32(s.paragraphSpacing);
@@ -230,6 +263,7 @@ export function buildPluginCode(hashes, part = 0, pageBytes = 16000) {
     cyrb53.toString(),
     f32.toString(),
     sortKeys.toString(),
+    textStyleUsesActualLineHeight.toString(),
     body.trim(),
   ].join("\n");
 }
@@ -359,7 +393,7 @@ export function nativeToCanonical(json) {
       const raw = v.valuesByMode[c.modes[0]?.modeId];
       if (raw?.type !== "TYPOGRAPHY") continue;
       const fields = TEXT_STYLE_FIELDS.filter((field) => field === "lineHeight" || raw.value[field]).map((field) => {
-        if (field === "lineHeight") return [field, "AUTO"];
+        if (field === "lineHeight") return [field, canonicalLineHeight(v.name.slice(TEXT_STYLE_PREFIX.length), raw.value.lineHeight, aliasOf)];
         const f = raw.value[field];
         return [field, f.type === "ALIAS" ? aliasOf(f.id) : f.type === "NUMBER" ? f32(f.value) : f.value];
       });
@@ -507,12 +541,19 @@ export function canonicalToNative(snapshot, target) {
         const id = textStyleIds.get(fullName);
         const value = {};
         for (const [field, fieldValue] of fields) {
-          if (field === "lineHeight") {
-            if (fieldValue !== "AUTO") {
-              throw new Error(`Text Style ${name}.lineHeight 必须为 AUTO，实际为 ${JSON.stringify(fieldValue)}`);
-            }
+          if (field === "lineHeight" && fieldValue === "AUTO") {
             value.lineHeight = { type: "AUTO" };
             continue;
+          }
+          if (field === "lineHeight" && Array.isArray(fieldValue) && fieldValue[0] === "%") {
+            if (typeof fieldValue[1] !== "number" || !Number.isFinite(fieldValue[1])) {
+              throw new Error(`Text Style ${name}.lineHeight 百分比无效：${JSON.stringify(fieldValue)}`);
+            }
+            value.lineHeight = { type: "PERCENT", value: fieldValue[1] };
+            continue;
+          }
+          if (field === "lineHeight" && !isAlias(fieldValue) && typeof fieldValue !== "number") {
+            throw new Error(`Text Style ${name}.lineHeight 无法写入：${JSON.stringify(fieldValue)}`);
           }
           if (isAlias(fieldValue)) {
             const refId = resolveAlias(`Text Style ${name}.${field}`, fieldValue);
@@ -575,7 +616,7 @@ const TYPOGRAPHY_FIELD_TYPES = {
   fontFamily: "STRING",
   fontStyle: "STRING",
   fontSize: "NUMBER",
-  // 字段别名仍须指向 NUMBER。Text Style 同步结果本身是 { type: "AUTO" }，不走别名。
+  // 字段别名仍须指向 NUMBER。AUTO / PERCENT 是行高自身的取值，不走别名。
   lineHeight: "NUMBER",
   letterSpacing: "NUMBER",
   paragraphSpacing: "NUMBER",
@@ -596,6 +637,12 @@ function validateTypography(json) {
       }
       for (const [field, fieldValue] of Object.entries(raw.value ?? {})) {
         if (field === "lineHeight" && fieldValue?.type === "AUTO") continue;
+        if (field === "lineHeight" && fieldValue?.type === "PERCENT") {
+          if (typeof fieldValue.value !== "number" || !Number.isFinite(fieldValue.value)) {
+            errors.push(`${v.name}.${field} 的百分比无效`);
+          }
+          continue;
+        }
         if (fieldValue?.type !== "ALIAS") continue;
         const ref = json.variables[fieldValue.id];
         const expected = TYPOGRAPHY_FIELD_TYPES[field];
