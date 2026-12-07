@@ -60,7 +60,12 @@ export function toConcreteRawValue(value: TokenValue): ConcreteRawTokenValue {
     fontFamily: { type: "STRING", value: v.fontFamily },
     fontStyle: { type: "STRING", value: v.fontStyle },
     fontSize: { type: "NUMBER", value: v.fontSize },
-    lineHeight: v.lineHeight === "AUTO" ? { type: "AUTO" } : { type: "NUMBER", value: v.lineHeight },
+    lineHeight:
+      v.lineHeight === "AUTO"
+        ? { type: "AUTO" }
+        : typeof v.lineHeight === "number"
+          ? { type: "NUMBER", value: v.lineHeight }
+          : { type: "PERCENT", value: v.lineHeight.value },
   };
   if (v.letterSpacing !== undefined) raw.letterSpacing = { type: "NUMBER", value: v.letterSpacing };
   if (v.paragraphSpacing !== undefined) raw.paragraphSpacing = { type: "NUMBER", value: v.paragraphSpacing };
@@ -78,10 +83,16 @@ export function cloneRawTypography(value: RawTypographyValue): RawTypographyValu
   return result as RawTypographyValue;
 }
 
-/** "32/42" or "32/Auto" — Figma-like size/line-height summary */
+/** "42", "Auto", or "140%" */
+export function formatLineHeight(lineHeight: TypographyValue["lineHeight"]): string {
+  if (lineHeight === "AUTO") return "Auto";
+  if (typeof lineHeight === "number") return formatNumber(lineHeight);
+  return `${formatNumber(lineHeight.value)}%`;
+}
+
+/** "32/42", "32/Auto", or "16/140%" — Figma-like size/line-height summary */
 export function formatTypographySize(value: TypographyValue): string {
-  const lineHeight = value.lineHeight === "AUTO" ? "Auto" : formatNumber(value.lineHeight);
-  return `${formatNumber(value.fontSize)}/${lineHeight}`;
+  return `${formatNumber(value.fontSize)}/${formatLineHeight(value.lineHeight)}`;
 }
 
 /** "MiSans Medium · 32/42" */

@@ -223,7 +223,16 @@ export function generateAndroidToken(
  * (sizes in sp) instead of `@dimen/…`, because NUMBER references export as dp dimens.
  * fontStyle maps to android:textFontWeight (API 28+); letterSpacing px → em.
  * paragraphSpacing has no TextView attribute and is not emitted.
+ * Percent line height is stored as a percentage, then emitted as sp because
+ * android:lineHeight only accepts a dimension: 16 × 140% → 22.4sp.
  */
+function androidLineHeight(value: TypographyValue): string | null {
+  if (value.lineHeight === "AUTO") return null;
+  const pixels =
+    typeof value.lineHeight === "number" ? value.lineHeight : (value.fontSize * value.lineHeight.value) / 100;
+  return `${pixels}sp`;
+}
+
 function formatAndroidTextStyle(name: string, value: TypographyValue): string {
   const items: Array<[string, string]> = [
     ["android:fontFamily", value.fontFamily],
@@ -231,7 +240,8 @@ function formatAndroidTextStyle(name: string, value: TypographyValue): string {
   ];
   if (isItalicFontStyle(value.fontStyle)) items.push(["android:textStyle", "italic"]);
   items.push(["android:textSize", `${value.fontSize}sp`]);
-  if (value.lineHeight !== "AUTO") items.push(["android:lineHeight", `${value.lineHeight}sp`]);
+  const lineHeight = androidLineHeight(value);
+  if (lineHeight) items.push(["android:lineHeight", lineHeight]);
   if (value.letterSpacing !== undefined && value.fontSize > 0) {
     const em = Math.round((value.letterSpacing / value.fontSize) * 10000) / 10000;
     items.push(["android:letterSpacing", String(em)]);

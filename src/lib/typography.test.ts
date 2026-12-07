@@ -185,6 +185,26 @@ describe("TYPOGRAPHY tokens", () => {
       '--text_style-miuix_text_style_headline_large_medium: 500 32px/normal "MiSans";'
     );
     expect(generateAndroidToken(tokens.ts_1, "mode_light", tokens)).not.toContain("lineHeight");
+
+    const percent = {
+      ...typographyValue,
+      value: { ...typographyValue.value, fontSize: { type: "NUMBER" as const, value: 16 }, lineHeight: { type: "PERCENT" as const, value: 140 } },
+    };
+    json.variables.ts_1.valuesByMode = both(percent);
+    const percentTokens = load(json).tokens;
+    const percentResolved = percentTokens.ts_1.resolvedValues.mode_light;
+    expect(percentResolved).toEqual({
+      type: "TYPOGRAPHY",
+      value: { fontFamily: "MiSans", fontStyle: "Medium", fontSize: 16, lineHeight: { unit: "PERCENT", value: 140 } },
+    });
+    if (percentResolved.type !== "TYPOGRAPHY") throw new Error("expected typography");
+    expect(formatTypographySummary(percentResolved.value)).toBe("MiSans Medium · 16/140%");
+    expect(generateCSSToken(percentTokens.ts_1, "mode_light")).toBe(
+      '--text_style-miuix_text_style_headline_large_medium: 500 16px/140% "MiSans";'
+    );
+    expect(generateAndroidToken(percentTokens.ts_1, "mode_light", percentTokens)).toContain(
+      '    <item name="android:lineHeight">22.4sp</item>'
+    );
     const rebuilt = rebuildRawJSON(collections, tokens);
     expect(rebuilt.variables.ts_1.valuesByMode.mode_light).toEqual({ type: "TYPOGRAPHY", value: auto.value });
     expect(toConcreteRawValue(resolved)).toEqual({

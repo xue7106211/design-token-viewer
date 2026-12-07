@@ -25,7 +25,7 @@ export interface FigmaAliasValue {
 /**
  * Extension (not produced by Figma itself): a composite Text Style value.
  * Each field is a concrete STRING / NUMBER value or an ALIAS to another variable.
- * lineHeight may instead be { type: "AUTO" }: Text Styles do not store a fixed line height.
+ * lineHeight may instead be { type: "AUTO" }, or { type: "PERCENT", value } for a percentage of font size.
  */
 export interface FigmaTypographyValue {
   type: "TYPOGRAPHY";
@@ -33,7 +33,7 @@ export interface FigmaTypographyValue {
     fontFamily: { type: "STRING"; value: string } | FigmaAliasValue;
     fontStyle: { type: "STRING"; value: string } | FigmaAliasValue;
     fontSize: { type: "NUMBER"; value: number } | FigmaAliasValue;
-    lineHeight: { type: "NUMBER"; value: number } | FigmaAliasValue | { type: "AUTO" };
+    lineHeight: { type: "NUMBER"; value: number } | FigmaAliasValue | { type: "AUTO" } | { type: "PERCENT"; value: number };
     letterSpacing?: { type: "NUMBER"; value: number } | FigmaAliasValue;
     paragraphSpacing?: { type: "NUMBER"; value: number } | FigmaAliasValue;
   };

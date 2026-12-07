@@ -36,7 +36,8 @@ function formatCSSValue(value: TokenValue): string {
 function formatCSSFont(value: TypographyValue): string {
   const italic = isItalicFontStyle(value.fontStyle) ? "italic " : "";
   const weight = fontStyleToWeight(value.fontStyle);
-  const lineHeight = value.lineHeight === "AUTO" ? "normal" : `${value.lineHeight}px`;
+  const lineHeight =
+    value.lineHeight === "AUTO" ? "normal" : typeof value.lineHeight === "number" ? `${value.lineHeight}px` : `${value.lineHeight.value}%`;
   return `${italic}${weight} ${value.fontSize}px/${lineHeight} "${value.fontFamily}"`;
 }
 

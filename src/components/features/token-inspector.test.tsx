@@ -82,7 +82,9 @@ function toRaw(type: TokenType, value: TokenValue): RawTokenValue {
       lineHeight:
         value.value.lineHeight === "AUTO"
           ? { type: "AUTO" }
-          : { type: "NUMBER", value: value.value.lineHeight },
+          : typeof value.value.lineHeight === "number"
+            ? { type: "NUMBER", value: value.value.lineHeight }
+            : { type: "PERCENT", value: value.value.lineHeight.value },
     },
   };
 }

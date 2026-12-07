@@ -2829,11 +2829,11 @@
       "description": "用途：悬浮按钮的填充色。使用于：Fab。",
       "valuesByMode": {
         "mode_dark": {
-          "id": "var_843",
+          "id": "var_656",
           "type": "ALIAS"
         },
         "mode_light": {
-          "id": "var_843",
+          "id": "var_659",
           "type": "ALIAS"
         }
       }
@@ -20475,7 +20475,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "中性填充第一层，也是最浅的一层。用于直接放在页面或卡片上的控件底色，比如搜索框、输入框、次要按钮。四级中最浅。不要用作页面或卡片的背景，那种情况用 bg。",
@@ -20496,7 +20496,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "中性填充第二层。用于在 primary 底色内还要再区分一层的情况，比如分段控件未选中的轨道、标签底色。比 primary 深一级。不要用作容器背景。",
@@ -20517,7 +20517,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "中性填充第三层。用于需要更明显中性底色的轨道类元素，比如滑块轨道、进度条底、开关关闭态。比 secondary 深一级；Dark 模式下和 secondary 同值。",
@@ -20538,7 +20538,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "中性填充第四层，也是最深的一层。用于图片或头像加载占位、骨架屏、图标底板。不要大面积铺满。",
@@ -20559,7 +20559,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "第四层中性填充的禁用态。用于这类控件不可用时的底色。",
@@ -20580,7 +20580,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "品牌主操作的填充。用于主按钮、开关开启态、已选中的复选框和单选框、进度条已完成的部分。一个区域内只保留一个最主要的操作用它。不要用作大面积背景。",
@@ -20601,7 +20601,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "品牌填充的禁用态。用于主按钮不可用、开关开启但不可操作的情况。",
@@ -20622,7 +20622,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "提醒类填充。用于提醒徽标、待处理标签、提示条的强调块。程度比 warning 低。不要用于错误或危险操作。",
@@ -20643,7 +20643,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "提醒类填充的禁用态。",
@@ -20664,7 +20664,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "警告类填充。用于删除等危险操作的按钮、未读红点、错误徽标。不要用于一般提醒，那种情况用 caution。",
@@ -20685,7 +20685,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "警告类填充的禁用态。用于危险操作按钮不可用时。",
@@ -20706,7 +20706,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "成功类填充。用于成功图标的底、已完成的徽标、正向状态的指示点。不要用于普通选中态，那种情况用 brand。",
@@ -20727,7 +20727,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "成功类填充的禁用态。",
@@ -20748,7 +20748,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "悬停反馈层。连接鼠标或触控板时，列表项、卡片、按钮悬停时叠加在原背景上。只在交互反馈时使用，不要用作静态底色。",
@@ -20769,7 +20769,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "按下反馈层。列表项、卡片、按钮被按下时叠加在原背景上。只在交互反馈时使用。",
@@ -20790,7 +20790,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "选中反馈层。列表项、选项、网格项处于选中状态时叠加在背景上。如果需要强调选中，配合 brand 文字或图标一起用。",
@@ -20805,34 +20805,13 @@
         }
       }
     },
-    "var_843": {
-      "id": "var_843",
-      "name": "fill/neutra/miuix_sys_color_bg_neutra_enabled",
-      "type": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "codeSyntax": {},
-      "description": "白底浮层的背景。用于弹窗、底部抽屉、下拉菜单、气泡等悬浮在页面之上的容器。Dark 模式下会提亮（白 14%），和页面背景拉开层级。不要用于页面背景或页面内的卡片。",
-      "valuesByMode": {
-        "mode_dark": {
-          "id": "var_656",
-          "type": "ALIAS"
-        },
-        "mode_light": {
-          "id": "var_659",
-          "type": "ALIAS"
-        }
-      }
-    },
     "var_844": {
       "id": "var_844",
       "name": "fill/static_white/miuix_sys_color_fill_static_white_enabled",
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "固定白色填充，不随 Dark 模式变色。用于图片或深色背景上的按钮底、分页指示点、开关的滑块。不要用于普通容器背景。",
@@ -20853,7 +20832,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "固定白色填充的禁用态。用于图片上的按钮、开关滑块不可用时。",
@@ -20874,7 +20853,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "第四层中性填充的禁用态。用于这类控件不可用时的底色。",
@@ -20895,7 +20874,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，白色主级（primary），白色 100%，深浅模式同值",
@@ -20916,7 +20895,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，白色次级（secondary），白色 80%，深浅模式同值",
@@ -20937,7 +20916,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，白色三级（tertiary），白色 60%，深浅模式同值",
@@ -20958,7 +20937,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，白色四级（quaternary），白色 20%，深浅模式同值（原 tertiary，2026-11-19 顺延改名）",
@@ -20979,7 +20958,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，白色五级（quinary），白色 12%，深浅模式同值（原 quaternary，2026-11-19 顺延改名）",
@@ -21000,7 +20979,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，黑色主级（primary），黑色 100%，深浅模式同值",
@@ -21021,7 +21000,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，黑色次级（secondary），黑色 90%，深浅模式同值",
@@ -21042,7 +21021,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，黑色三级（tertiary），黑色 60%，深浅模式同值",
@@ -21063,7 +21042,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，黑色四级（quaternary），黑色 40%，深浅模式同值",
@@ -21723,14 +21702,14 @@
         "GAP"
       ],
       "codeSyntax": {},
-      "description": "宽屏的左右边距（56）。用于平板横屏、PC 宽版布局，避免内容拉得过长。",
+      "description": "业务页面框架的外边距，用于页面内容与屏幕边缘之间。业务页面只有外边距，没有 MIUIX 控件自带的 16 内边距，所以取值等于对应 MIUIX margin 加 16：36 = md 20 + 16，保证内容和 MIUIX 页面左右对齐。注意：2026-12-01 前 margin_xl 为 56，现已更名为 margin_3xl。",
       "valuesByMode": {
         "mode_dark": {
-          "id": "var_729",
+          "id": "var_724",
           "type": "ALIAS"
         },
         "mode_light": {
-          "id": "var_729",
+          "id": "var_724",
           "type": "ALIAS"
         }
       }
@@ -22610,7 +22589,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：节假日底色（如日历节假日日期格）。Light 暂为裸值，待补 L1 8% 蓝。",
@@ -22636,7 +22615,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：补班日底色（如日历调休上班日期格）。",
@@ -22657,7 +22636,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：拖拽条底色（如日历月盘小杆子）。Dark 暂为裸值，待补 L1 16% 白。",
@@ -22683,7 +22662,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（red）。",
@@ -22744,7 +22723,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（orange）。",
@@ -22805,7 +22784,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（yellow）。",
@@ -22866,7 +22845,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（green）。",
@@ -22927,7 +22906,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（cyan）。",
@@ -22988,7 +22967,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（blue）。",
@@ -23049,7 +23028,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（purple）。",
@@ -23110,7 +23089,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（grey）。",
@@ -23171,7 +23150,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "valuesByMode": {
@@ -23191,7 +23170,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历日程标签底色（sky_blue）。",
@@ -23250,7 +23229,7 @@
       "name": "clock/miuix_sys_clock_color_stroke_bottombutton_enabled",
       "type": "COLOR",
       "scopes": [
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：时钟底部按钮描边色。",
@@ -25737,7 +25716,8 @@
               "type": "ALIAS"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "id": "var_787",
+              "type": "ALIAS"
             }
           }
         },
@@ -25757,7 +25737,8 @@
               "type": "ALIAS"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "id": "var_787",
+              "type": "ALIAS"
             }
           }
         }
@@ -25787,7 +25768,8 @@
               "type": "ALIAS"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "id": "var_787",
+              "type": "ALIAS"
             }
           }
         },
@@ -25807,7 +25789,8 @@
               "type": "ALIAS"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "id": "var_787",
+              "type": "ALIAS"
             }
           }
         }
@@ -25837,7 +25820,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 80
             }
           }
         },
@@ -25857,7 +25841,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 80
             }
           }
         }
@@ -25887,7 +25872,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 80
             }
           }
         },
@@ -25907,7 +25893,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 80
             }
           }
         }
@@ -26098,7 +26085,7 @@
       "name": "stroke/border/miuix_sys_color_stroke_border_brand_enabled",
       "type": "COLOR",
       "scopes": [
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "品牌色描边。用于选中态头像描边、品牌描边按钮等需要用品牌色强调的边框。不要用作普通控件边框（用 border）或分隔线（用 divider）。",
@@ -26179,7 +26166,7 @@
       "name": "photo/miuix_sys_photo_color_stroke_thumbnail_enabled",
       "type": "COLOR",
       "scopes": [
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：相册缩略图描边（Light 黑 20%，Dark 白 20%），用于普通页面背景上的小缩略图。",
@@ -26199,7 +26186,7 @@
       "name": "photo/miuix_sys_photo_color_stroke_thumbnail_onimage_enabled",
       "type": "COLOR",
       "scopes": [
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：纯图片背景上的缩略图描边（白 60%，不区分 Light/Dark），如大图浏览底部胶片条。",
@@ -27273,7 +27260,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "材质/多彩背景（控制中心、通知、锁屏）上的操作控件填充，白色六级（senary），白色 10%，深浅模式同值（原 quinary，2026-11-19 顺延改名）",
@@ -27293,7 +27280,7 @@
       "name": "calendar/miuix_sys_calendar_color_stroke_divider_phone_enabled",
       "type": "COLOR",
       "scopes": [
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历手机端分割线。Light #CCCCCC → black_solid_basic_level_200；Dark #333333 → black_solid_basic_level_800。",
@@ -27313,7 +27300,7 @@
       "name": "calendar/miuix_sys_calendar_color_stroke_divider_pad_enabled",
       "type": "COLOR",
       "scopes": [
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：日历大屏端分割线。Light #CCCCCC → black_solid_basic_level_200；Dark #4D4D4D → black_solid_basic_level_700。",
@@ -27353,7 +27340,8 @@
               "value": "MiSerif SC VF"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 66
             }
           }
         },
@@ -27373,7 +27361,8 @@
               "value": "MiSerif SC VF"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 66
             }
           }
         }
@@ -27404,7 +27393,8 @@
               "value": "MiSerif SC VF"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 66
             }
           }
         },
@@ -27424,7 +27414,8 @@
               "value": "MiSerif SC VF"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 66
             }
           }
         }
@@ -27455,7 +27446,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 21
             }
           }
         },
@@ -27475,7 +27467,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 21
             }
           }
         }
@@ -27506,7 +27499,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 15
             }
           }
         },
@@ -27526,7 +27520,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 15
             }
           }
         }
@@ -27557,7 +27552,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 12
             }
           }
         },
@@ -27577,7 +27573,8 @@
               "value": "MiSans"
             },
             "lineHeight": {
-              "type": "AUTO"
+              "type": "NUMBER",
+              "value": 12
             }
           }
         }
@@ -27908,7 +27905,7 @@
       "name": "freeform/miuix_sys_freeform_color_stroke_enabled",
       "type": "COLOR",
       "scopes": [
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：小窗/迷你窗描边。Light #FFFFFF 50% → white_opacity_basic_level_500；Dark #333333 80%，无对应 L1，暂用裸值。",
@@ -27934,7 +27931,7 @@
       "type": "COLOR",
       "scopes": [
         "ALL_FILLS",
-        "STROKE"
+        "STROKE_COLOR"
       ],
       "codeSyntax": {},
       "description": "场景：小窗/迷你窗缩放角拖拽手柄。Light #FFFFFF → white_solid_basic_level_1000；Dark #8F8F8F，无对应 L1，暂用裸值。缩放角是弧线，scope 同时开放描边和填充。",
@@ -27953,6 +27950,232 @@
           "type": "ALIAS"
         }
       }
+    },
+    "var_1597": {
+      "id": "var_1597",
+      "name": "button/miuix_comp_button_color_fill_white_enabled",
+      "type": "COLOR",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "codeSyntax": {},
+      "description": "用途：白色按钮，用于悬浮场景",
+      "valuesByMode": {
+        "mode_dark": {
+          "id": "var_677",
+          "type": "ALIAS"
+        },
+        "mode_light": {
+          "id": "var_659",
+          "type": "ALIAS"
+        }
+      }
+    },
+    "var_1598": {
+      "id": "var_1598",
+      "name": "margin/miuix_sys_space_margin_none",
+      "type": "NUMBER",
+      "scopes": [
+        "GAP"
+      ],
+      "codeSyntax": {},
+      "description": "无左右边距（0）。用于需要贴齐容器边缘、取消默认外边距的区域。",
+      "valuesByMode": {
+        "mode_dark": {
+          "id": "var_709",
+          "type": "ALIAS"
+        },
+        "mode_light": {
+          "id": "var_709",
+          "type": "ALIAS"
+        }
+      }
+    },
+    "var_1599": {
+      "id": "var_1599",
+      "name": "margin/miuix_sys_space_margin_2xl",
+      "type": "NUMBER",
+      "scopes": [
+        "GAP"
+      ],
+      "codeSyntax": {},
+      "description": "业务页面框架的外边距，用于页面内容与屏幕边缘之间。业务页面只有外边距，没有 MIUIX 控件自带的 16 内边距，所以取值等于对应 MIUIX margin 加 16：44 = lg 28 + 16，保证内容和 MIUIX 页面左右对齐。",
+      "valuesByMode": {
+        "mode_dark": {
+          "id": "var_726",
+          "type": "ALIAS"
+        },
+        "mode_light": {
+          "id": "var_726",
+          "type": "ALIAS"
+        }
+      }
+    },
+    "var_1600": {
+      "id": "var_1600",
+      "name": "margin/miuix_sys_space_margin_3xl",
+      "type": "NUMBER",
+      "scopes": [
+        "GAP"
+      ],
+      "codeSyntax": {},
+      "description": "宽屏的左右边距（56）。用于平板横屏、PC 宽版布局，避免内容拉得过长。2026-12-01 由 margin_xl 顺延改名为 margin_3xl。",
+      "valuesByMode": {
+        "mode_dark": {
+          "id": "var_729",
+          "type": "ALIAS"
+        },
+        "mode_light": {
+          "id": "var_729",
+          "type": "ALIAS"
+        }
+      }
+    },
+    "var_1601": {
+      "id": "var_1601",
+      "name": "margin/miuix_sys_space_margin_4xl",
+      "type": "NUMBER",
+      "scopes": [
+        "GAP"
+      ],
+      "codeSyntax": {},
+      "description": "业务页面框架的外边距，用于页面内容与屏幕边缘之间。业务页面只有外边距，没有 MIUIX 控件自带的 16 内边距，所以取值等于对应 MIUIX margin 加 16：72 = 3xl 56 + 16，保证内容和 MIUIX 页面左右对齐。",
+      "valuesByMode": {
+        "mode_dark": {
+          "id": "var_732",
+          "type": "ALIAS"
+        },
+        "mode_light": {
+          "id": "var_732",
+          "type": "ALIAS"
+        }
+      }
+    },
+    "var_1602": {
+      "id": "var_1602",
+      "name": "text_style/sp/dialog/miuix_text_style_dialog_body_regular_sp",
+      "type": "TYPOGRAPHY",
+      "codeSyntax": {
+        "ANDROID": "miuix_text_style_dialog_body_regular_sp"
+      },
+      "description": "场景：Dialog 组件文本排版。MiSans Regular 16sp，行高 140%，字间距 0%。",
+      "valuesByMode": {
+        "mode_dark": {
+          "type": "TYPOGRAPHY",
+          "value": {
+            "fontSize": {
+              "id": "var_772",
+              "type": "ALIAS"
+            },
+            "fontStyle": {
+              "id": "var_789",
+              "type": "ALIAS"
+            },
+            "fontFamily": {
+              "id": "var_788",
+              "type": "ALIAS"
+            },
+            "lineHeight": {
+              "type": "PERCENT",
+              "value": 140
+            }
+          }
+        },
+        "mode_light": {
+          "type": "TYPOGRAPHY",
+          "value": {
+            "fontSize": {
+              "id": "var_772",
+              "type": "ALIAS"
+            },
+            "fontStyle": {
+              "id": "var_789",
+              "type": "ALIAS"
+            },
+            "fontFamily": {
+              "id": "var_788",
+              "type": "ALIAS"
+            },
+            "lineHeight": {
+              "type": "PERCENT",
+              "value": 140
+            }
+          }
+        }
+      }
+    },
+    "var_1603": {
+      "id": "var_1603",
+      "name": "text_style/sp/dialog/miuix_text_style_dialog_body_medium_sp",
+      "type": "TYPOGRAPHY",
+      "codeSyntax": {
+        "ANDROID": "miuix_text_style_dialog_body_medium_sp"
+      },
+      "description": "场景：Dialog 组件文本排版。MiSans Medium 16sp，行高 140%，字间距 0%。",
+      "valuesByMode": {
+        "mode_dark": {
+          "type": "TYPOGRAPHY",
+          "value": {
+            "fontSize": {
+              "id": "var_772",
+              "type": "ALIAS"
+            },
+            "fontStyle": {
+              "id": "var_790",
+              "type": "ALIAS"
+            },
+            "fontFamily": {
+              "id": "var_788",
+              "type": "ALIAS"
+            },
+            "lineHeight": {
+              "type": "PERCENT",
+              "value": 140
+            }
+          }
+        },
+        "mode_light": {
+          "type": "TYPOGRAPHY",
+          "value": {
+            "fontSize": {
+              "id": "var_772",
+              "type": "ALIAS"
+            },
+            "fontStyle": {
+              "id": "var_790",
+              "type": "ALIAS"
+            },
+            "fontFamily": {
+              "id": "var_788",
+              "type": "ALIAS"
+            },
+            "lineHeight": {
+              "type": "PERCENT",
+              "value": 140
+            }
+          }
+        }
+      }
+    },
+    "var_1604": {
+      "id": "var_1604",
+      "name": "preference/miuix_comp_preference_color_fill_material_enabled",
+      "type": "COLOR",
+      "valuesByMode": {
+        "mode_light": {
+          "type": "ALIAS",
+          "id": "var_341"
+        },
+        "mode_dark": {
+          "type": "ALIAS",
+          "id": "var_331"
+        }
+      },
+      "description": "场景：背景为材质类容器或面板时，列表组件的背景填充色。Light → white_opacity_basic_level_600（白 60%）；Dark → white_opacity_kit_level_080（白 8%）。",
+      "scopes": [
+        "ALL_FILLS"
+      ],
+      "codeSyntax": {}
     }
   },
   "collections": [
@@ -27985,21 +28208,8 @@
         "var_10",
         "var_11",
         "var_1590",
-        "var_13",
-        "var_14",
-        "var_15",
-        "var_16",
-        "var_17",
-        "var_18",
-        "var_19",
-        "var_20",
-        "var_21",
-        "var_22",
-        "var_23",
-        "var_24",
-        "var_25",
-        "var_26",
         "var_27",
+        "var_39",
         "var_28",
         "var_29",
         "var_30",
@@ -28011,7 +28221,7 @@
         "var_36",
         "var_37",
         "var_38",
-        "var_39",
+        "var_13",
         "var_40",
         "var_41",
         "var_42",
@@ -28028,13 +28238,6 @@
         "var_53",
         "var_54",
         "var_55",
-        "var_56",
-        "var_57",
-        "var_58",
-        "var_59",
-        "var_60",
-        "var_61",
-        "var_62",
         "var_63",
         "var_64",
         "var_65",
@@ -28044,19 +28247,37 @@
         "var_69",
         "var_70",
         "var_71",
-        "var_72",
-        "var_73",
-        "var_74",
-        "var_75",
         "var_76",
         "var_77",
         "var_78",
         "var_79",
         "var_80",
+        "var_72",
+        "var_56",
+        "var_73",
+        "var_57",
+        "var_74",
+        "var_58",
+        "var_75",
+        "var_59",
+        "var_60",
+        "var_61",
+        "var_14",
         "var_81",
+        "var_15",
+        "var_16",
+        "var_17",
+        "var_18",
+        "var_19",
         "var_82",
+        "var_20",
         "var_83",
         "var_84",
+        "var_21",
+        "var_22",
+        "var_23",
+        "var_24",
+        "var_25",
         "var_85",
         "var_86",
         "var_87",
@@ -28066,28 +28287,28 @@
         "var_90",
         "var_91",
         "var_92",
-        "var_1594",
         "var_94",
         "var_95",
         "var_96",
         "var_97",
         "var_98",
         "var_99",
+        "var_1594",
         "var_100",
         "var_101",
         "var_102",
         "var_103",
         "var_104",
-        "var_105",
-        "var_106",
-        "var_107",
-        "var_108",
         "var_109",
         "var_110",
         "var_111",
         "var_112",
         "var_113",
         "var_114",
+        "var_105",
+        "var_106",
+        "var_107",
+        "var_108",
         "var_115",
         "var_116",
         "var_117",
@@ -28104,18 +28325,17 @@
         "var_128",
         "var_129",
         "var_1025",
+        "var_137",
         "var_130",
         "var_131",
         "var_132",
+        "var_138",
+        "var_139",
         "var_133",
+        "var_140",
         "var_134",
         "var_135",
         "var_136",
-        "var_1059",
-        "var_137",
-        "var_138",
-        "var_139",
-        "var_140",
         "var_141",
         "var_142",
         "var_143",
@@ -28142,9 +28362,6 @@
         "var_164",
         "var_165",
         "var_166",
-        "var_167",
-        "var_168",
-        "var_169",
         "var_170",
         "var_171",
         "var_172",
@@ -28153,11 +28370,6 @@
         "var_175",
         "var_176",
         "var_177",
-        "var_178",
-        "var_179",
-        "var_180",
-        "var_181",
-        "var_182",
         "var_1586",
         "var_1587",
         "var_1576",
@@ -28168,8 +28380,21 @@
         "var_1582",
         "var_1588",
         "var_1589",
+        "var_178",
+        "var_179",
+        "var_180",
+        "var_181",
+        "var_182",
+        "var_62",
+        "var_167",
+        "var_168",
+        "var_169",
+        "var_26",
+        "var_1059",
+        "var_1604",
         "var_1591",
-        "var_1592"
+        "var_1592",
+        "var_1597"
       ]
     },
     {
@@ -28192,17 +28417,15 @@
         "var_795",
         "var_1564",
         "var_797",
+        "var_805",
+        "var_806",
+        "var_807",
+        "var_808",
         "var_798",
         "var_799",
         "var_800",
         "var_801",
         "var_802",
-        "var_803",
-        "var_804",
-        "var_805",
-        "var_806",
-        "var_807",
-        "var_808",
         "var_809",
         "var_810",
         "var_811",
@@ -28210,36 +28433,26 @@
         "var_813",
         "var_814",
         "var_815",
-        "var_816",
-        "var_817",
         "var_818",
         "var_819",
-        "var_820",
-        "var_821",
-        "var_822",
-        "var_823",
-        "var_824",
-        "var_825",
-        "var_826",
+        "var_816",
+        "var_817",
         "var_827",
+        "var_832",
+        "var_833",
         "var_828",
         "var_829",
         "var_830",
         "var_831",
-        "var_832",
-        "var_833",
         "var_834",
         "var_835",
         "var_836",
         "var_837",
         "var_838",
-        "var_839",
         "var_840",
         "var_841",
         "var_842",
-        "var_843",
         "var_844",
-        "var_845",
         "var_846",
         "var_847",
         "var_848",
@@ -28250,7 +28463,8 @@
         "var_853",
         "var_854",
         "var_855",
-        "var_849",
+        "var_845",
+        "var_839",
         "var_856",
         "var_857",
         "var_1026",
@@ -28259,9 +28473,9 @@
         "var_860",
         "var_861",
         "var_862",
+        "var_865",
         "var_863",
         "var_864",
-        "var_865",
         "var_866",
         "var_867",
         "var_868",
@@ -28280,22 +28494,27 @@
         "var_881",
         "var_882",
         "var_883",
+        "var_1598",
         "var_884",
         "var_885",
         "var_886",
         "var_887",
+        "var_1599",
+        "var_1600",
         "var_888",
+        "var_895",
         "var_889",
+        "var_896",
+        "var_897",
+        "var_898",
         "var_890",
         "var_891",
         "var_892",
         "var_893",
         "var_894",
         "var_1027",
-        "var_895",
-        "var_896",
-        "var_897",
-        "var_898",
+        "var_803",
+        "var_804",
         "var_899",
         "var_900",
         "var_901",
@@ -28316,20 +28535,8 @@
         "var_916",
         "var_917",
         "var_918",
-        "var_919",
-        "var_920",
-        "var_921",
-        "var_922",
-        "var_923",
-        "var_924",
-        "var_925",
-        "var_926",
-        "var_927",
-        "var_928",
-        "var_929",
-        "var_930",
-        "var_931",
         "var_932",
+        "var_961",
         "var_933",
         "var_934",
         "var_935",
@@ -28356,20 +28563,41 @@
         "var_956",
         "var_957",
         "var_958",
+        "var_919",
+        "var_920",
+        "var_921",
+        "var_922",
+        "var_923",
+        "var_924",
+        "var_925",
+        "var_926",
+        "var_927",
+        "var_928",
+        "var_929",
+        "var_930",
+        "var_931",
         "var_959",
         "var_960",
-        "var_1061",
-        "var_1566",
-        "var_1567",
-        "var_961",
         "var_962",
         "var_963",
+        "var_820",
+        "var_821",
+        "var_822",
+        "var_823",
+        "var_824",
+        "var_825",
+        "var_826",
         "var_1028",
         "var_1029",
         "var_1030",
         "var_1031",
+        "var_1061",
+        "var_849",
+        "var_1566",
+        "var_1567",
         "var_1595",
         "var_1596",
+        "var_1601",
         "var_964",
         "var_965",
         "var_966",
@@ -28434,7 +28662,9 @@
         "var_1569",
         "var_1570",
         "var_1571",
-        "var_1572"
+        "var_1572",
+        "var_1602",
+        "var_1603"
       ]
     },
     {
@@ -28596,15 +28826,25 @@
         "var_325",
         "var_326",
         "var_327",
+        "var_346",
+        "var_347",
+        "var_348",
+        "var_349",
+        "var_350",
+        "var_355",
+        "var_351",
+        "var_352",
+        "var_356",
+        "var_357",
+        "var_358",
+        "var_359",
         "var_328",
         "var_329",
         "var_330",
         "var_331",
+        "var_336",
         "var_332",
         "var_333",
-        "var_334",
-        "var_335",
-        "var_336",
         "var_337",
         "var_338",
         "var_339",
@@ -28612,27 +28852,9 @@
         "var_341",
         "var_342",
         "var_343",
+        "var_334",
         "var_344",
-        "var_345",
-        "var_346",
-        "var_347",
-        "var_348",
-        "var_349",
-        "var_350",
-        "var_351",
-        "var_352",
-        "var_353",
-        "var_354",
-        "var_355",
-        "var_356",
-        "var_357",
-        "var_358",
-        "var_359",
-        "var_360",
-        "var_361",
-        "var_362",
-        "var_363",
-        "var_364",
+        "var_335",
         "var_365",
         "var_366",
         "var_367",
@@ -28900,10 +29122,29 @@
         "var_629",
         "var_630",
         "var_631",
+        "var_650",
+        "var_670",
+        "var_671",
+        "var_672",
+        "var_673",
+        "var_674",
+        "var_675",
+        "var_676",
+        "var_677",
+        "var_678",
+        "var_651",
+        "var_652",
+        "var_653",
+        "var_654",
+        "var_655",
+        "var_656",
+        "var_657",
+        "var_658",
         "var_632",
         "var_633",
         "var_634",
         "var_635",
+        "var_679",
         "var_636",
         "var_637",
         "var_638",
@@ -28918,46 +29159,6 @@
         "var_647",
         "var_648",
         "var_649",
-        "var_650",
-        "var_651",
-        "var_652",
-        "var_653",
-        "var_654",
-        "var_655",
-        "var_656",
-        "var_657",
-        "var_658",
-        "var_659",
-        "var_660",
-        "var_661",
-        "var_662",
-        "var_663",
-        "var_664",
-        "var_665",
-        "var_666",
-        "var_667",
-        "var_668",
-        "var_669",
-        "var_670",
-        "var_671",
-        "var_672",
-        "var_673",
-        "var_674",
-        "var_675",
-        "var_676",
-        "var_677",
-        "var_678",
-        "var_679",
-        "var_680",
-        "var_681",
-        "var_682",
-        "var_683",
-        "var_684",
-        "var_685",
-        "var_686",
-        "var_687",
-        "var_688",
-        "var_689",
         "var_690",
         "var_691",
         "var_692",
@@ -28977,6 +29178,13 @@
         "var_706",
         "var_707",
         "var_708",
+        "var_360",
+        "var_361",
+        "var_362",
+        "var_353",
+        "var_363",
+        "var_354",
+        "var_659",
         "var_709",
         "var_710",
         "var_711",
@@ -29036,6 +29244,10 @@
         "var_765",
         "var_766",
         "var_767",
+        "var_788",
+        "var_789",
+        "var_790",
+        "var_791",
         "var_768",
         "var_769",
         "var_770",
@@ -29056,10 +29268,28 @@
         "var_785",
         "var_786",
         "var_787",
-        "var_788",
-        "var_789",
-        "var_790",
-        "var_791"
+        "var_680",
+        "var_681",
+        "var_682",
+        "var_683",
+        "var_684",
+        "var_685",
+        "var_686",
+        "var_687",
+        "var_688",
+        "var_689",
+        "var_660",
+        "var_661",
+        "var_662",
+        "var_663",
+        "var_664",
+        "var_665",
+        "var_666",
+        "var_667",
+        "var_668",
+        "var_669",
+        "var_364",
+        "var_345"
       ]
     }
   ]

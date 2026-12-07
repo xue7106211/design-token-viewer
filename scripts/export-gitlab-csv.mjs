@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * 从规范快照 figma-token/figma-variables.json 导出 GitLab OS5token 使用的 CSV。
- * 只读快照，不连接 Figma 或 Neon。Text Style 的 lineHeight 固定写 Auto。
+ * 只读快照，不连接 Figma 或 Neon。
+ * Text Style 行高：默认分组写 Auto；calendar / clock / dialog 写实际值（像素、别名解析值或 140%）。
  *
  *   node scripts/export-gitlab-csv.mjs \
  *     --snapshot figma-token/figma-variables.json \
@@ -13,7 +14,7 @@ import { statSync } from "fs";
 import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { applyDelta, verifySnapshot } from "./lib/figma-variables-sync.mjs";
+import { applyDelta, textStyleUsesActualLineHeight, verifySnapshot } from "./lib/figma-variables-sync.mjs";
 import { omitIgnoredTokenGroups } from "./lib/ignored-token-groups.mjs";
 
 const COLUMNS = [
@@ -225,15 +226,45 @@ function pushVariableRow(rows, errors, index, collection, entry) {
   });
 }
 
+function formatTextStyleLineHeight(fullName, fieldValue, index, errors) {
+  if (!textStyleUsesActualLineHeight(fullName)) return "Auto";
+  if (fieldValue == null || fieldValue === "AUTO") return "Auto";
+  if (Array.isArray(fieldValue) && fieldValue[0] === "%") {
+    if (typeof fieldValue[1] !== "number") {
+      errors.push(`Text Style ${fullName}.lineHeight 百分比无效`);
+      return "";
+    }
+    return `${formatNumber(fieldValue[1])}%`;
+  }
+  if (isAlias(fieldValue)) {
+    const concrete = resolveConcrete(index, fieldValue);
+    if (concrete.error) {
+      errors.push(`Text Style ${fullName}.lineHeight ${concrete.error}`);
+      return "";
+    }
+    return typeof concrete.value === "number" ? formatNumber(concrete.value) : String(concrete.value ?? "");
+  }
+  if (typeof fieldValue === "number") return formatNumber(fieldValue);
+  errors.push(`Text Style ${fullName}.lineHeight 无法格式化`);
+  return "";
+}
+
 function pushTextStyleRow(rows, errors, index, entry) {
   const [fullName, description, fields] = entry;
   const { name, group } = splitPath(fullName);
   const fieldMap = new Map(fields);
   const bindings = [];
   const display = {};
-  for (const field of ["fontFamily", "fontStyle", "fontSize", "letterSpacing", "paragraphSpacing"]) {
+  const shownFields = ["fontFamily", "fontStyle", "fontSize", "letterSpacing", "paragraphSpacing"];
+  if (textStyleUsesActualLineHeight(fullName)) shownFields.push("lineHeight");
+  for (const field of shownFields) {
     const fieldValue = fieldMap.get(field);
-    if (fieldValue == null) continue;
+    if (fieldValue == null || field === "lineHeight") {
+      if (field === "lineHeight" && isAlias(fieldValue) && fieldValue[0] === "@" && index.has(`${fieldValue[1]}\0${fieldValue[2]}`)) {
+        bindings.push(`${field}=${leafName(fieldValue[2])}`);
+      }
+      continue;
+    }
     if (isAlias(fieldValue) && fieldValue[0] === "@" && index.has(`${fieldValue[1]}\0${fieldValue[2]}`)) {
       bindings.push(`${field}=${leafName(fieldValue[2])}`);
     }
@@ -242,6 +273,7 @@ function pushTextStyleRow(rows, errors, index, entry) {
     else display[field] = concrete.value;
   }
   const fontSize = typeof display.fontSize === "number" ? display.fontSize : Number(display.fontSize);
+  const lineHeight = formatTextStyleLineHeight(fullName, fieldMap.get("lineHeight"), index, errors);
   rows.push({
     name,
     type: "typography",
@@ -255,7 +287,7 @@ function pushTextStyleRow(rows, errors, index, entry) {
     fontFamily: display.fontFamily == null ? "" : String(display.fontFamily),
     fontStyle: display.fontStyle == null ? "" : String(display.fontStyle),
     fontSize: display.fontSize == null ? "" : typeof display.fontSize === "number" ? formatNumber(display.fontSize) : String(display.fontSize),
-    lineHeight: "Auto",
+    lineHeight,
     letterSpacing: formatLetterSpacing(display.letterSpacing, Number.isFinite(fontSize) ? fontSize : undefined),
     boundVariables: bindings.join("; "),
     unit: textStyleUnit(name),
@@ -277,8 +309,12 @@ export function exportGitlabCsv(snapshot) {
   if (rows.length !== variableCount + textStyleCount) {
     errors.push(`数据行数 ${rows.length} ≠ 变量 ${variableCount} + Text Style ${textStyleCount}`);
   }
-  const badLineHeight = rows.filter((row) => row.layer === "TextStyle" && row.lineHeight !== "Auto");
-  if (badLineHeight.length) errors.push(`${badLineHeight.length} 个 TextStyle 行的 lineHeight 不是 Auto`);
+  const badLineHeight = rows.filter((row) => {
+    if (row.layer !== "TextStyle") return false;
+    const path = row.group ? `${row.group}/${row.name}` : row.name;
+    return !textStyleUsesActualLineHeight(path) && row.lineHeight !== "Auto";
+  });
+  if (badLineHeight.length) errors.push(`${badLineHeight.length} 个默认 TextStyle 行的 lineHeight 不是 Auto`);
 
   const byType = {};
   const byLayer = {};

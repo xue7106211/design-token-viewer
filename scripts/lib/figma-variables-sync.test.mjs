@@ -10,6 +10,7 @@ import {
   f32,
   knownHashes,
   nativeToCanonical,
+  textStyleUsesActualLineHeight,
 } from "./figma-variables-sync.mjs";
 
 // Figma 变量总有 scopes；旧种子部分变量缺省该字段，测试夹具统一补成 []
@@ -72,12 +73,20 @@ function fakeFigma(json, extraStyles = []) {
       for (const [field, f] of Object.entries(fields)) {
         if (f.type === "ALIAS") boundVariables[field] = { type: "VARIABLE_ALIAS", id: toFigmaId(f.id) };
       }
+      const lineHeightField = fields.lineHeight;
+      let lineHeight = { unit: "AUTO" };
+      if (lineHeightField?.type === "NUMBER") lineHeight = { unit: "PIXELS", value: lineHeightField.value };
+      else if (lineHeightField?.type === "PERCENT") lineHeight = { unit: "PERCENT", value: lineHeightField.value };
+      else if (lineHeightField?.type === "ALIAS") {
+        const raw = json.variables[lineHeightField.id]?.valuesByMode[c.source.modes[0].modeId];
+        lineHeight = { unit: "PIXELS", value: raw?.type === "NUMBER" ? raw.value : 0 };
+      }
       styles.push({
         name: v.name.slice("text_style/".length),
         description: v.description ?? "",
         fontName: { family: literal("fontFamily"), style: literal("fontStyle") },
         fontSize: literal("fontSize"),
-        lineHeight: { unit: "PIXELS", value: literal("lineHeight") },
+        lineHeight,
         letterSpacing: { unit: "PIXELS", value: literal("letterSpacing") ?? 0 },
         paragraphSpacing: literal("paragraphSpacing") ?? 0,
         boundVariables,
@@ -109,7 +118,7 @@ const findVar = (json, name) => Object.values(json.variables).find((v) => v.name
 
 /**
  * 种子里的颜色通道不一定是 float32 的最短十进制，转换后会按 f32 对齐。
- * Text Style 的 lineHeight 也会收成 AUTO。比较同步结果时用这一轮往返，而不是原始种子。
+ * 默认分组的 Text Style lineHeight 会收成 AUTO。比较同步结果时用这一轮往返，而不是原始种子。
  */
 function roundTripped(json) {
   return canonicalToNative(nativeToCanonical(json), json);
@@ -139,12 +148,16 @@ describe("Figma MCP 增量同步", () => {
     const next = canonicalToNative(snapshot, seed);
     expect(next).toEqual(roundTripped(seed));
     for (const variable of Object.values(next.variables)) {
-      if (variable.type === "TYPOGRAPHY" && variable.name.startsWith("text_style/")) {
-        for (const raw of Object.values(variable.valuesByMode)) {
-          expect(raw.value.lineHeight).toEqual({ type: "AUTO" });
-        }
+      if (variable.type !== "TYPOGRAPHY" || !variable.name.startsWith("text_style/")) continue;
+      // calendar / clock / dialog 保留 Figma 实际行高，其余分组收成 AUTO。
+      if (textStyleUsesActualLineHeight(variable.name)) continue;
+      for (const raw of Object.values(variable.valuesByMode)) {
+        expect(raw.value.lineHeight).toEqual({ type: "AUTO" });
       }
     }
+    const calendar = findVar(next, "text_style/sp/calendar/miuix_text_style_calendar_detail_number_demibold_sp");
+    expect(calendar.valuesByMode.mode_light.value.lineHeight).toEqual({ type: "ALIAS", id: "var_787" });
+    expect(calendar.valuesByMode.mode_dark.value.lineHeight).toEqual({ type: "ALIAS", id: "var_787" });
   });
 
   it("变化条目分页回传；新增变量分配新 id，未变变量沿用原 id", async () => {
@@ -285,6 +298,57 @@ describe("Figma MCP 增量同步", () => {
     }
     const bound = snapshot.textStyles.find(([styleName]) => styleName === "lh_bound");
     expect(bound[2].some(([, value]) => Array.isArray(value) && value[2]?.includes("line_height"))).toBe(false);
+  });
+
+  it("calendar、clock、dialog 写入实际行高，同文件里的默认 sp 仍是 AUTO", async () => {
+    const figmaJson = structuredClone(seed);
+    const lineHeightVar = findVar(figmaJson, "number/line_height/miuix_ref_line_height_42");
+    const extras = [
+      ["sp/miuix_text_style_test_pixels_sp", { unit: "PIXELS", value: 42 }, {}],
+      ["dp/calendar/miuix_text_style_calendar_day_test_dp", { unit: "PIXELS", value: 66 }, {}],
+      ["sp/clock/miuix_text_style_clock_test_auto_sp", { unit: "AUTO" }, {}],
+      ["dp/clock/miuix_text_style_clock_test_72_dp", { unit: "PIXELS", value: 80 }, {}],
+      ["sp/dialog/miuix_text_style_dialog_body_test_sp", { unit: "PERCENT", value: 139.9999976158142 }, {}],
+      ["sp/calendar/miuix_text_style_calendar_detail_test_sp", { unit: "PIXELS", value: 42 }, { lineHeight: { type: "VARIABLE_ALIAS", id: toFigmaId(lineHeightVar.id) } }],
+    ].map(([name, lineHeight, boundVariables]) => ({
+      name,
+      description: "",
+      fontName: { family: "MiSans", style: "Regular" },
+      fontSize: 16,
+      lineHeight,
+      letterSpacing: { unit: "PIXELS", value: 0 },
+      paragraphSpacing: 0,
+      boundVariables,
+    }));
+
+    const parts = await exportAll(fakeFigma(figmaJson, extras), hashes);
+    expect(parts[0].unsupported ?? []).toEqual([]);
+    const { snapshot } = applyDelta(base, parts);
+    const next = canonicalToNative(snapshot, seed);
+    const lineHeightOf = (name) => {
+      const entry = snapshot.textStyles.find(([styleName]) => styleName === name);
+      return entry[2].find(([field]) => field === "lineHeight")[1];
+    };
+    const nativeOf = (name) => findVar(next, `text_style/${name}`).valuesByMode.mode_light.value.lineHeight;
+
+    expect(lineHeightOf("sp/miuix_text_style_test_pixels_sp")).toBe("AUTO");
+    expect(nativeOf("sp/miuix_text_style_test_pixels_sp")).toEqual({ type: "AUTO" });
+    expect(lineHeightOf("dp/calendar/miuix_text_style_calendar_day_test_dp")).toBe(66);
+    expect(nativeOf("dp/calendar/miuix_text_style_calendar_day_test_dp")).toEqual({ type: "NUMBER", value: 66 });
+    expect(lineHeightOf("sp/clock/miuix_text_style_clock_test_auto_sp")).toBe("AUTO");
+    expect(lineHeightOf("dp/clock/miuix_text_style_clock_test_72_dp")).toBe(80);
+    expect(lineHeightOf("sp/dialog/miuix_text_style_dialog_body_test_sp")).toEqual(["%", 140]);
+    expect(nativeOf("sp/dialog/miuix_text_style_dialog_body_test_sp")).toEqual({ type: "PERCENT", value: 140 });
+    expect(lineHeightOf("sp/calendar/miuix_text_style_calendar_detail_test_sp")).toEqual([
+      "@",
+      "Reference Token",
+      "number/line_height/miuix_ref_line_height_42",
+    ]);
+    expect(nativeOf("sp/calendar/miuix_text_style_calendar_detail_test_sp")).toEqual({ type: "ALIAS", id: lineHeightVar.id });
+
+    const roundTrip = nativeToCanonical(next);
+    expect(roundTrip.textStyles.find(([name]) => name === "sp/dialog/miuix_text_style_dialog_body_test_sp")[2].find(([field]) => field === "lineHeight")[1]).toEqual(["%", 140]);
+    expect(roundTrip.textStyles.find(([name]) => name === "sp/miuix_text_style_test_pixels_sp")[2].find(([field]) => field === "lineHeight")[1]).toBe("AUTO");
   });
 
   it("缺页、抄写错误或基线不匹配时拒绝还原", async () => {

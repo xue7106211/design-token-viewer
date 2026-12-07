@@ -6,7 +6,7 @@ import type {
   RawTypographyValue,
   TypographyValue,
 } from "@/types/token";
-import { collectAliasIds, TYPOGRAPHY_FIELDS } from "@/lib/typography";
+import { collectAliasIds, TYPOGRAPHY_FIELDS, type TypographyField } from "@/lib/typography";
 
 /**
  * Resolve all alias references in the token data.
@@ -90,7 +90,7 @@ function resolveTypography(
   tokens: Record<string, DesignToken>,
   visited: Set<string>
 ): TokenValue {
-  const result: Partial<Record<keyof TypographyValue, string | number>> = {};
+  const result: Partial<TypographyValue> = {};
 
   for (const { key, kind, required } of TYPOGRAPHY_FIELDS) {
     const field = raw[key];
@@ -103,13 +103,20 @@ function resolveTypography(
       result.lineHeight = "AUTO";
       continue;
     }
+    if (field.type === "PERCENT") {
+      if (key !== "lineHeight" || typeof field.value !== "number" || !Number.isFinite(field.value)) {
+        return { type: "STRING", value: `[Invalid Typography Field: ${key}]` };
+      }
+      result.lineHeight = { unit: "PERCENT", value: field.value };
+      continue;
+    }
     // Each field follows its own chain, so sibling fields may share a target.
     const resolved = resolveValue(field, modeId, tokens, new Set(visited));
     if (resolved.type !== kind) {
       if (resolved.type === "STRING" && resolved.value.startsWith("[")) return resolved;
       return { type: "STRING", value: `[Invalid Typography Field: ${key}]` };
     }
-    result[key] = resolved.value as string | number;
+    (result as Record<TypographyField, string | number>)[key] = resolved.value as string | number;
   }
 
   return { type: "TYPOGRAPHY", value: result as unknown as TypographyValue };

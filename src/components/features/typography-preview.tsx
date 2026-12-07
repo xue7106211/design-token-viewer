@@ -53,9 +53,13 @@ export function TypographyPreview({ value, className }: { value: TypographyValue
   );
 }
 
-function formatFieldValue(value: string | number | undefined, kind: "STRING" | "NUMBER") {
+function formatFieldValue(
+  value: string | number | { unit: "PERCENT"; value: number } | undefined,
+  kind: "STRING" | "NUMBER"
+) {
   if (value === undefined) return "—";
   if (value === "AUTO") return "Auto";
+  if (typeof value === "object") return `${value.value}%`;
   return kind === "NUMBER" ? `${value}px` : String(value);
 }
 
