@@ -68,6 +68,24 @@ describe("token lint", () => {
     ]);
   });
 
+  it("allows Android style leaf names for text styles only", () => {
+    const issues = lintTokenDocument({
+      collections: [{ name: "Semantic Token", variables: [["text/Miuix.Body.Large", "COLOR", [], [], ""]] }],
+      textStyles: [
+        ["sp/Miuix.Body.Large.Regular.Sp", ""],
+        ["dp/clock/Miuix.Clock.Digital.Time.40.Medium.Dp", ""],
+        ["Sp/Miuix.Body.Large.Regular.Sp", ""],
+        ["sp/miuix.body", ""],
+      ],
+    });
+    expect(issues.map((item) => `${item.collection}/${item.name}`)).toEqual([
+      "Semantic Token/text/Miuix.Body.Large",
+      "Text Style/Sp/Miuix.Body.Large.Regular.Sp",
+      "Text Style/sp/miuix.body",
+    ]);
+    expect(lintTokenDocument(native([{ ...clean, name: "text_style/sp/Miuix.Title.Base.Medium.Sp" }]))).toEqual([]);
+  });
+
   it("lets a description warning through and still stops on a name error", () => {
     expect(() => assertTokenLint(native([{ ...clean, description: "这招" }]))).not.toThrow();
     expect(() => assertTokenLint(native([{
