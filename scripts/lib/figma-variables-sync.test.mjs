@@ -155,9 +155,10 @@ describe("Figma MCP 增量同步", () => {
         expect(raw.value.lineHeight).toEqual({ type: "AUTO" });
       }
     }
-    const calendar = findVar(next, "text_style/sp/calendar/miuix_text_style_calendar_detail_number_demibold_sp");
-    expect(calendar.valuesByMode.mode_light.value.lineHeight).toEqual({ type: "ALIAS", id: "var_787" });
-    expect(calendar.valuesByMode.mode_dark.value.lineHeight).toEqual({ type: "ALIAS", id: "var_787" });
+    const calendar = findVar(next, "text_style/sp/calendar/Miuix.Calendar.Detail.Number.Demibold.Sp");
+    const lineHeight42 = findVar(next, "number/line_height/miuix_ref_line_height_42");
+    expect(calendar.valuesByMode.mode_light.value.lineHeight).toEqual({ type: "ALIAS", id: lineHeight42.id });
+    expect(calendar.valuesByMode.mode_dark.value.lineHeight).toEqual({ type: "ALIAS", id: lineHeight42.id });
   });
 
   it("变化条目分页回传；新增变量分配新 id，未变变量沿用原 id", async () => {
@@ -204,7 +205,7 @@ describe("Figma MCP 增量同步", () => {
     delete figmaJson.variables[styleIds[0]];
     // 2) 改绑一个样式的 fontSize 到另一个字号变量
     const changed = figmaJson.variables[styleIds[1]];
-    const otherSize = findVar(figmaJson, "number/font_size/miuix_ref_font_size_14");
+    const otherSize = findVar(figmaJson, "number/font_size/miuix_ref_font_size_14_sp");
     for (const raw of Object.values(changed.valuesByMode)) raw.value.fontSize = { type: "ALIAS", id: otherSize.id };
 
     // 3) 新增一个样式：fontFamily 绑定变量，其余为字面值（含百分比字距）

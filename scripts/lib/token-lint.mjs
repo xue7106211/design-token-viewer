@@ -12,15 +12,24 @@ function issue(code, collection, name, message, severity = "error") {
   return { code, collection, name, message, severity };
 }
 
+/** Text Style 末段可用 Android style 名（如 Miuix.Body.Large.Regular.Sp），分组段仍须 snake_case。 */
+const ANDROID_STYLE = /^[A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+$/;
+
+function isTextStyleName(collection, name) {
+  return collection === "Text Style" || String(name ?? "").startsWith("text_style/");
+}
+
 function inspectName(issues, collection, name) {
   const segments = String(name ?? "").split("/").filter((segment) => segment.length > 0);
   const leaf = segments[segments.length - 1] ?? "";
+  const styleLeafOk = isTextStyleName(collection, name) && ANDROID_STYLE.test(leaf);
+  const checked = styleLeafOk ? segments.slice(0, -1) : segments;
   if (/ \d+$/.test(leaf)) {
     issues.push(issue("duplicate_suffix", collection, name, `名称带有 Figma 重名后缀「${leaf.match(/ \d+$/)[0]}」`));
   } else if (segments.some((segment) => /\s/.test(segment)) || /\s/.test(String(name ?? ""))) {
     issues.push(issue("whitespace", collection, name, "名称含空白"));
-  } else if (segments.length === 0 || segments.some((segment) => !SNAKE_CASE.test(segment))) {
-    issues.push(issue("not_snake_case", collection, name, "名称必须是小写 snake_case（路径每段仅 a-z、0-9 与下划线）"));
+  } else if (segments.length === 0 || checked.some((segment) => !SNAKE_CASE.test(segment))) {
+    issues.push(issue("not_snake_case", collection, name, "名称必须是小写 snake_case（路径每段仅 a-z、0-9 与下划线；Text Style 末段可用 Miuix.X.Y 形式）"));
   }
   inspectMistakes(issues, collection, name, String(name ?? ""), "名称", "error");
 }

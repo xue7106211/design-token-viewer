@@ -201,14 +201,14 @@ describe("GitLab CSV", () => {
     const page = result.rows.find((row) => row.name === "miuix_sys_color_bg_layout_white_page");
     expect(page.Light).toBe("miuix_ref_white_solid_kit_level_1000");
     expect(page.Dark).toBe("miuix_ref_black_solid_kit_level_1000");
-    const headline = result.rows.find((row) => row.name === "miuix_text_style_headline_large_regular_sp");
+    const headline = result.rows.find((row) => row.name === "Miuix.Headline.Large.Regular.Sp");
     expect(headline).toMatchObject({
       lineHeight: "Auto",
       letterSpacing: "0%",
       fontFamily: "MiSans",
       fontSize: "32",
       unit: "sp",
-      boundVariables: "fontFamily=miuix_ref_font_family_misans; fontStyle=miuix_ref_font_style_regular; fontSize=miuix_ref_font_size_32",
+      boundVariables: "fontFamily=miuix_ref_font_family_misans; fontStyle=miuix_ref_font_style_regular; fontSize=miuix_ref_font_size_32_sp",
     });
     expect(headline.boundVariables).not.toContain("lineHeight");
   });

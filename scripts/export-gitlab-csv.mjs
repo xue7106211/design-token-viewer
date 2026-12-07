@@ -163,8 +163,8 @@ function formatLetterSpacing(value, fontSize) {
 }
 
 function textStyleUnit(name) {
-  if (/_sp$/.test(name)) return "sp";
-  if (/_dp$/.test(name)) return "dp";
+  if (/[._]sp$/i.test(name)) return "sp";
+  if (/[._]dp$/i.test(name)) return "dp";
   return "";
 }
 
