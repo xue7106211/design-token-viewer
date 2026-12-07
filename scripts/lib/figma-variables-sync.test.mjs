@@ -10,6 +10,7 @@ import {
   f32,
   knownHashes,
   nativeToCanonical,
+  textStyleUsesActualLineHeight,
 } from "./figma-variables-sync.mjs";
 
 // Figma 变量总有 scopes；旧种子部分变量缺省该字段，测试夹具统一补成 []
@@ -147,12 +148,16 @@ describe("Figma MCP 增量同步", () => {
     const next = canonicalToNative(snapshot, seed);
     expect(next).toEqual(roundTripped(seed));
     for (const variable of Object.values(next.variables)) {
-      if (variable.type === "TYPOGRAPHY" && variable.name.startsWith("text_style/")) {
-        for (const raw of Object.values(variable.valuesByMode)) {
-          expect(raw.value.lineHeight).toEqual({ type: "AUTO" });
-        }
+      if (variable.type !== "TYPOGRAPHY" || !variable.name.startsWith("text_style/")) continue;
+      // calendar / clock / dialog 保留 Figma 实际行高，其余分组收成 AUTO。
+      if (textStyleUsesActualLineHeight(variable.name)) continue;
+      for (const raw of Object.values(variable.valuesByMode)) {
+        expect(raw.value.lineHeight).toEqual({ type: "AUTO" });
       }
     }
+    const calendar = findVar(next, "text_style/sp/calendar/miuix_text_style_calendar_detail_number_demibold_sp");
+    expect(calendar.valuesByMode.mode_light.value.lineHeight).toEqual({ type: "ALIAS", id: "var_787" });
+    expect(calendar.valuesByMode.mode_dark.value.lineHeight).toEqual({ type: "ALIAS", id: "var_787" });
   });
 
   it("变化条目分页回传；新增变量分配新 id，未变变量沿用原 id", async () => {
