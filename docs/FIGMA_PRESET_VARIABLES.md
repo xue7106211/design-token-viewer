@@ -6,7 +6,7 @@ HyperOS 5 的主路径是一次 Figma 读取、同时更新 Neon 和 GitLab CSV�
 2. `npm run token:preview` 预览 Neon 差异，并按增量包生成 `exports/HyperOS_Design_Token_YYYYMMDD.csv`（不写库）。
 3. 确认后 `npm run token:sync` 写入 Neon，并生成当天 CSV。CSV 不提交，由人工放进 GitLab OS5token。
 
-规范快照 `figma-token/figma-variables.json` 是唯一数据源。Text Style 的 `lineHeight` 一律是 `AUTO`：不读取 Figma 里的定高、百分比或行高变量绑定，也不修改 Figma。变量表里的 `miuix_ref_line_height_*` 保留。
+规范快照 `figma-token/figma-variables.json` 是唯一数据源。Text Style 的 `lineHeight` 默认写 `AUTO`；路径分段含 `calendar`、`clock`、`dialog` 的保留 Figma 实际行高（像素、变量别名或 `PERCENT`），名单在 `scripts/lib/figma-variables-sync.mjs` 的 `textStyleUsesActualLineHeight`。同步不修改 Figma。变量表里的 `miuix_ref_line_height_*` 保留。
 
 `scripts/sync-figma-variables.mjs` 仍可单独写入种子、API 或数据库。步骤与约束见 `AGENTS.md` 的“HyperOS 5 Token 同步”。W3C DTCG 导出保留为备用，见下文，不是主流程。
 
