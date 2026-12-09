@@ -1,7 +1,7 @@
 {
   "format": "figma-variables@1",
-  "exportedAt": "2026-12-07T06:35:16.503Z",
-  "checksum": "25f071kahb6",
+  "exportedAt": "2026-12-09T01:33:56.175Z",
+  "checksum": "1z8ppwv6zgb",
   "collections": [
     {
       "name": "Component Token",
@@ -84,6 +84,7 @@
         ["action_bar/miuix_comp_action_bar_color_fill_icon_base_plate_hovered","COLOR",[["@","Semantic Token","fill/default/miuix_sys_color_fill_primary_enabled"],["@","Semantic Token","fill/default/miuix_sys_color_fill_primary_enabled"]],["ALL_SCOPES"],"用途：标题栏的填充色（底板、悬停、图标）。使用于：IconPlateFlat-Container、IconPlateFloating-Container。",{}],
         ["action_bar/miuix_comp_action_bar_color_text_icon_disabled","COLOR",[["@","Semantic Token","text/default/miuix_sys_color_text_primary_disabled"],["@","Semantic Token","text/default/miuix_sys_color_text_primary_disabled"]],["ALL_SCOPES"],"标题栏组件的图标禁用色",{}],
         ["button/miuix_comp_button_color_fill_primary_disabled","COLOR",[["@","Semantic Token","fill/brand/miuix_sys_color_fill_brand_disabled"],["@","Semantic Token","fill/brand/miuix_sys_color_fill_brand_disabled"]],["ALL_SCOPES"],"用途：按钮的填充色（禁用、主色）。使用于：DefaultButton-ComponentSet、LoadingButton-ComponentSet。说明：亦用于：LoadingButton-ComponentSet。",{}],
+        ["button/miuix_comp_button_color_fill_primary_floating_disabled","COLOR",[["@","Reference Token","solid/blue/miuix_ref_blue_solid_level_300"],["@","Reference Token","solid/blue/miuix_ref_blue_solid_level_1700"]],["ALL_SCOPES"],"场景：悬浮场景强调按钮的禁用色（实色），避免半透明禁用色出现色彩穿透。Light → blue_solid_level_300；Dark → blue_solid_level_1700。",{}],
         ["action_bar/miuix_comp_action_bar_color_text_icon_activated","COLOR",[["@","Semantic Token","text/brand/miuix_sys_color_text_brand_enabled"],["@","Semantic Token","text/brand/miuix_sys_color_text_brand_enabled"]],["ALL_SCOPES"],"标题栏组件的图标激活状态色",{}],
         ["button/miuix_comp_button_color_fill_secondary_enabled","COLOR",[["@","Semantic Token","fill/default/miuix_sys_color_fill_secondary_enabled"],["@","Semantic Token","fill/default/miuix_sys_color_fill_secondary_enabled"]],["ALL_SCOPES"],"用途：按钮的填充色（次要、可用/默认）。使用于：DefaultButtonGroup-ComponentSet、SmallButton-ComponentSet、ActionButton-ComponentSet、DefaultButton-ComponentSet、DialogButtonGroup-ComponentSet、LoadingButton-ComponentSet…。说明：亦用于：DialogButtonGroup-ComponentSet、LoadingButton-ComponentSet。",{}],
         ["action_bar/miuix_comp_action_bar_color_text_icon_activated_static_white","COLOR",[["@","Semantic Token","text/static_white/miuix_sys_color_text_static_white_enabled"],["@","Semantic Token","text/static_white/miuix_sys_color_text_static_white_enabled"]],["ALL_SCOPES"],"标题栏组件的图标在蓝底上的白色文字图标。",{}],
@@ -775,8 +776,8 @@
         ["padding/horizontal/container/miuix_sys_space_container_padding_horizontal_lg","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_16"],["@","Reference Token","number/space/miuix_ref_space_16"]],["WIDTH_HEIGHT","GAP"],"常规容器的左右内边距（16）。用于普通卡片、列表分组卡片。最常用的一档。",{}],
         ["padding/horizontal/control/miuix_sys_space_control_padding_horizontal_sm","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_3"],["@","Reference Token","number/space/miuix_ref_space_3"]],["WIDTH_HEIGHT","GAP"],"",{}],
         ["padding/horizontal/container/miuix_sys_space_container_padding_horizontal_xl","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_24"],["@","Reference Token","number/space/miuix_ref_space_24"]],["WIDTH_HEIGHT","GAP"],"浮层容器的左右内边距（24）。用于弹窗、底部抽屉的内容区。",{}],
-        ["padding/horizontal/control/miuix_sys_space_control_padding_horizontal_md","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_4"],["@","Reference Token","number/space/miuix_ref_space_4"]],["WIDTH_HEIGHT","GAP"],"",{}],
         ["padding/horizontal/container/miuix_sys_space_container_padding_horizontal_xxl","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_28"],["@","Reference Token","number/space/miuix_ref_space_28"]],["WIDTH_HEIGHT","GAP"],"大尺寸容器的左右内边距（28）。用于大弹窗、全屏抽屉、宽屏下的卡片。",{}],
+        ["padding/horizontal/control/miuix_sys_space_control_padding_horizontal_md","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_4"],["@","Reference Token","number/space/miuix_ref_space_4"]],["WIDTH_HEIGHT","GAP"],"",{}],
         ["padding/horizontal/control/miuix_sys_space_control_padding_horizontal_lg","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_12"],["@","Reference Token","number/space/miuix_ref_space_12"]],["WIDTH_HEIGHT","GAP"],"紧凑控件的左右内边距（12）。用于小按钮、标签、紧凑输入框。",{}],
         ["padding/horizontal/control/miuix_sys_space_control_padding_horizontal_xl","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_16"],["@","Reference Token","number/space/miuix_ref_space_16"]],["WIDTH_HEIGHT","GAP"],"常规控件的左右内边距（16）。用于常规按钮、搜索栏、输入栏、列表项。",{}],
         ["padding/horizontal/control/miuix_sys_space_control_padding_horizontal_xxl","FLOAT",[["@","Reference Token","number/space/miuix_ref_space_20"],["@","Reference Token","number/space/miuix_ref_space_20"]],["WIDTH_HEIGHT","GAP"],"大控件的左右内边距（20）。用于大按钮、导航栏。",{}],
