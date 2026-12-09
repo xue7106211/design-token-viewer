@@ -8,7 +8,7 @@ HyperOS 5 的主路径是一次 Figma 读取、同时更新 Neon 和 GitLab CSV�
 
 规范快照 `figma-token/figma-variables.json` 是唯一数据源。Text Style 的 `lineHeight` 一律是 `AUTO`：不读取 Figma 里的定高、百分比或行高变量绑定，也不修改 Figma。变量表里的 `miuix_ref_line_height_*` 保留。
 
-`scripts/sync-figma-variables.mjs` 仍可单独写入种子、API 或数据库。步骤与约束见 `AGENTS.md` 的“通过 Figma MCP 同步 HyperOS 5”。W3C DTCG 导出保留为备用，见下文，不是主流程。
+`scripts/sync-figma-variables.mjs` 仍可单独写入种子、API 或数据库。步骤与约束见 `AGENTS.md` 的“HyperOS 5 Token 同步”。W3C DTCG 导出保留为备用，见下文，不是主流程。
 
 ## HyperOS 5 DTCG 流程
 
@@ -44,4 +44,4 @@ node scripts/figma-dtcg-to-sample.mjs
 
 ### 种子不等于运行数据
 
-`sample-tokens-hyperos4.json` 只在 HyperOS 5 文档首次创建时灌入。已有文档必须按 `AGENTS.md` 的“HyperOS 5 数据更新强制流程”创建快照，再调用 `POST /api/token-document/import`：请求头为 `x-document-id: hyperos4`，请求体为 `{ json, revision, actor: { actorName, actorClientId } }`。随后调用 `/api/export?format=json`，从 `{ format, code }` 响应中取 `JSON.parse(code)` 与种子深度比较。只生成种子不会覆盖 repository 中的 `hyperos4.currentJson`。
+`sample-tokens-hyperos4.json` 只在 HyperOS 5 文档首次创建时灌入。已有文档必须按 `AGENTS.md` 的“HyperOS 5 Token 同步”创建快照，再调用 `POST /api/token-document/import`：请求头为 `x-document-id: hyperos4`，请求体为 `{ json, revision, actor: { actorName, actorClientId } }`。随后调用 `/api/export?format=json`，从 `{ format, code }` 响应中取 `JSON.parse(code)` 与种子深度比较。只生成种子不会覆盖 repository 中的 `hyperos4.currentJson`。
