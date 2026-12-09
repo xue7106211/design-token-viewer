@@ -91,6 +91,7 @@
         "var_20",
         "var_21",
         "var_84",
+        "var_1075",
         "var_22",
         "var_85",
         "var_23",
@@ -296,8 +297,8 @@
         "var_892",
         "var_895",
         "var_893",
-        "var_896",
         "var_894",
+        "var_896",
         "var_897",
         "var_898",
         "var_899",
@@ -2660,6 +2661,26 @@
         }
       },
       "description": "用途：按钮的填充色（禁用、主色）。使用于：DefaultButton-ComponentSet、LoadingButton-ComponentSet。说明：亦用于：LoadingButton-ComponentSet。",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "codeSyntax": {}
+    },
+    "var_1075": {
+      "id": "var_1075",
+      "name": "button/miuix_comp_button_color_fill_primary_floating_disabled",
+      "type": "COLOR",
+      "valuesByMode": {
+        "mode_light": {
+          "type": "ALIAS",
+          "id": "var_609"
+        },
+        "mode_dark": {
+          "type": "ALIAS",
+          "id": "var_595"
+        }
+      },
+      "description": "场景：悬浮场景强调按钮的禁用色（实色），避免半透明禁用色出现色彩穿透。Light → blue_solid_level_300；Dark → blue_solid_level_1700。",
       "scopes": [
         "ALL_SCOPES"
       ],
@@ -6480,26 +6501,6 @@
       ],
       "codeSyntax": {}
     },
-    "var_896": {
-      "id": "var_896",
-      "name": "padding/horizontal/control/miuix_sys_space_control_padding_horizontal_md",
-      "type": "NUMBER",
-      "valuesByMode": {
-        "mode_light": {
-          "type": "ALIAS",
-          "id": "var_730"
-        },
-        "mode_dark": {
-          "type": "ALIAS",
-          "id": "var_730"
-        }
-      },
-      "scopes": [
-        "WIDTH_HEIGHT",
-        "GAP"
-      ],
-      "codeSyntax": {}
-    },
     "var_894": {
       "id": "var_894",
       "name": "padding/horizontal/container/miuix_sys_space_container_padding_horizontal_xxl",
@@ -6515,6 +6516,26 @@
         }
       },
       "description": "大尺寸容器的左右内边距（28）。用于大弹窗、全屏抽屉、宽屏下的卡片。",
+      "scopes": [
+        "WIDTH_HEIGHT",
+        "GAP"
+      ],
+      "codeSyntax": {}
+    },
+    "var_896": {
+      "id": "var_896",
+      "name": "padding/horizontal/control/miuix_sys_space_control_padding_horizontal_md",
+      "type": "NUMBER",
+      "valuesByMode": {
+        "mode_light": {
+          "type": "ALIAS",
+          "id": "var_730"
+        },
+        "mode_dark": {
+          "type": "ALIAS",
+          "id": "var_730"
+        }
+      },
       "scopes": [
         "WIDTH_HEIGHT",
         "GAP"
