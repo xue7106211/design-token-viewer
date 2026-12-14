@@ -150,7 +150,7 @@ DRY_RUN=1 node scripts/sync-figma-variables.mjs apply --delta /tmp/figma-delta -
 DATABASE_URL=... node scripts/sync-figma-variables.mjs apply --db                    # 用已校验的基线写 Neon/PostgreSQL
 ```
 
-详细约束见 `AGENTS.md` 的“HyperOS 5 数据更新强制流程”及“通过 Figma MCP 同步 HyperOS 5”。
+详细约束见 `AGENTS.md` 的“HyperOS 5 Token 同步”。
 
 在 Kiro CLI 中可直接一键执行：`/sync-figma-tokens`（默认只同步种子），或 `/sync-figma-tokens seed api=http://localhost:3000 db`。定义见 `.kiro/skills/sync-figma-tokens/SKILL.md`；写 Neon 或远程接口前会先预览并等待确认。npm 快捷命令：`figma:plugin` / `figma:preview` / `figma:apply`。无法访问实际 repository 时，只能说明源和种子已更新，不能声称当前应用或线上数据已同步。
 
