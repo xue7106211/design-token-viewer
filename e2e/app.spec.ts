@@ -10,8 +10,8 @@ test.describe("Design Token Viewer", () => {
     const source = page.getByRole("button", { name: "选择导出来源" });
     const currentCount = await page.getByTestId("export-token-count").textContent();
     await source.click();
-    await page.getByRole("menuitemradio", { name: "全部 Token 表" }).click();
-    await expect(source).toHaveText("全部 Token 表");
+    await page.getByRole("menuitemradio", { name: "当前 Token 表" }).click();
+    await expect(source).toHaveText("当前 Token 表");
     await expect(page.getByTestId("export-token-count")).not.toHaveText(currentCount ?? "");
   });
 });

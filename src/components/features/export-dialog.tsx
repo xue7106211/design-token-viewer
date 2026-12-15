@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Download, Copy, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,10 +90,15 @@ export function ExportDialog() {
   const sourceTokens = source === "all" ? allTokens : visibleTokens;
   const sourceLabel = getSourceLabel(source, snapshots);
 
-  const localCode =
-    format === "json"
-      ? getJSONExportCode(source, sourceTokens, activeCollection, exportRawJSON)
-      : generateTokenBlock(sourceTokens, format, activeModeId ?? undefined, tokens);
+  const localCode = useMemo(
+    () =>
+      format === "json"
+        ? getJSONExportCode(source, sourceTokens, activeCollection, exportRawJSON)
+        : generateTokenBlock(sourceTokens, format, activeModeId ?? undefined, tokens),
+    // sourceTokens is rebuilt each render; its inputs are listed instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [format, source, tokens, collections, filteredTokenIds, activeCollection, activeModeId, exportRawJSON]
+  );
   const code = remoteCode ?? localCode;
 
   const html = useShikiHtml(code, format);
@@ -162,92 +167,73 @@ export function ExportDialog() {
         </Button>
       </DialogTrigger>
       <DialogContent className="flex h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden p-0 sm:h-[min(90dvh,54rem)] sm:max-w-5xl">
-        <DialogHeader className="shrink-0 border-b px-5 py-4 sm:px-6">
-          <DialogTitle className="pr-8">导出 Design Token</DialogTitle>
+        <DialogHeader className="h-16 shrink-0 justify-center border-b px-5 sm:px-6">
+          <DialogTitle className="pr-10 text-sm font-semibold">导出 Design Token</DialogTitle>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 p-5 sm:p-6">
-          <div className="flex shrink-0 flex-col gap-3 rounded-xl bg-muted/30 p-3 shadow-[var(--elevation-raised)] sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-xs text-muted-foreground">格式：</span>
-              <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border bg-muted/50 p-0.5">
-                {(["android", "css", "json"] as const).map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => {
-                      setFormat(f);
-                      void syncExportCode(f, source);
-                    }}
-                    className={cn(
-                      "shrink-0 rounded-md px-3 py-1 text-xs font-medium cursor-pointer transition-[color,background-color,box-shadow,transform] duration-150 ease-out active:scale-[0.96]",
-                      format === f
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {f === "css" ? "CSS" : f === "android" ? "Android XML" : "JSON (原始数据)"}
-                  </button>
-                ))}
-              </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-5 sm:p-6">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border bg-muted/50 p-0.5" role="group" aria-label="导出格式">
+              {(["android", "css", "json"] as const).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => {
+                    setFormat(f);
+                    void syncExportCode(f, source);
+                  }}
+                  className={cn(
+                    "shrink-0 rounded-md px-3 py-1 text-xs font-medium cursor-pointer transition-[color,background-color,box-shadow,transform] duration-150 ease-out active:scale-[0.96]",
+                    format === f
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {f === "css" ? "CSS" : f === "android" ? "Android XML" : "JSON"}
+                </button>
+              ))}
             </div>
-
-            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
-              <span className="text-xs text-muted-foreground">来源：</span>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="min-w-32 justify-between gap-2 px-2.5 text-xs font-normal active:scale-[0.96]"
-                    aria-label="选择导出来源"
-                  >
-                    <span className="truncate">{sourceLabel}</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-40">
-                  <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
-                    导出范围
-                  </DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value={source} onValueChange={handleSourceChange}>
-                    <DropdownMenuRadioItem value="current" className="cursor-pointer text-xs">
-                      当前 Token 表
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="all" className="cursor-pointer text-xs">
-                      全部 Token 表
-                    </DropdownMenuRadioItem>
-                    {snapshots.length > 0 && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
-                          版本快照
-                        </DropdownMenuLabel>
-                        {snapshots.map((snapshot) => (
-                          <DropdownMenuRadioItem key={snapshot.id} value={snapshot.id} className="max-w-64 cursor-pointer text-xs">
-                            <span className="truncate">{snapshot.name}</span>
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </>
-                    )}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {isGenerating && (
-                <span className="text-xs text-muted-foreground">正在生成...</span>
-              )}
-              <span className="whitespace-nowrap rounded-md bg-background px-2 py-1 text-xs font-mono tabular-nums text-muted-foreground" data-testid="export-token-count">
-                {sourceTokens.length} 个 Token
-              </span>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-w-32 justify-between gap-2 px-2.5 text-xs font-normal active:scale-[0.96]"
+                  aria-label="选择导出来源"
+                >
+                  <span className="truncate">{sourceLabel}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-40">
+                <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                  导出范围
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={source} onValueChange={handleSourceChange}>
+                  <DropdownMenuRadioItem value="current" className="cursor-pointer text-xs">
+                    当前 Token 表
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="all" className="cursor-pointer text-xs">
+                    全部 Token 表
+                  </DropdownMenuRadioItem>
+                  {snapshots.length > 0 && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                        版本快照
+                      </DropdownMenuLabel>
+                      {snapshots.map((snapshot) => (
+                        <DropdownMenuRadioItem key={snapshot.id} value={snapshot.id} className="max-w-64 cursor-pointer text-xs">
+                          <span className="truncate">{snapshot.name}</span>
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </>
+                  )}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-muted/30">
-            <div className="flex shrink-0 items-center justify-between border-b bg-background/60 px-3 py-2">
-              <span className="text-xs font-medium">代码预览</span>
-              <span className="text-[11px] text-muted-foreground">
-                {format === "android" ? "颜色按 Light、Dark 分组，可横向滚动" : "可横向滚动查看完整代码"}
-              </span>
-            </div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-muted/30">
             {html ? (
               <div
                 className="shiki-wrapper min-h-0 flex-1 overflow-auto p-4 text-[11px] font-mono leading-relaxed [&_pre]:!w-max [&_pre]:!min-w-max [&_pre]:!bg-transparent [&_code]:!bg-transparent [&_code]:!whitespace-pre"
@@ -260,7 +246,10 @@ export function ExportDialog() {
             )}
           </div>
 
-          <div className="flex shrink-0 justify-end gap-2 border-t pt-4">
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="mr-auto text-xs tabular-nums text-muted-foreground" data-testid="export-token-count">
+              {isGenerating ? "正在生成…" : `${sourceTokens.length} 个 Token`}
+            </span>
             <Button
               variant="outline"
               size="sm"

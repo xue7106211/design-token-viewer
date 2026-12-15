@@ -20,6 +20,10 @@ type ShikiHighlighter = {
   ) => string;
 };
 
+// Shiki tokenizes on the main thread and emits one span per token. Above this size
+// (the full HyperOS 5 JSON is ~725 KB) highlighting freezes the page, so plain text is shown.
+const MAX_HIGHLIGHT_CHARS = 200_000;
+
 let highlighterPromise: Promise<ShikiHighlighter | null> | null = null;
 
 function getHighlighter() {
@@ -47,6 +51,7 @@ export function useShikiHtml(
 
   useEffect(() => {
     let cancelled = false;
+    if (code.length > MAX_HIGHLIGHT_CHARS) return;
     getHighlighter().then((highlighter) => {
       if (cancelled || !highlighter) return;
       try {
@@ -67,5 +72,5 @@ export function useShikiHtml(
     };
   }, [code, format]);
 
-  return html;
+  return code.length > MAX_HIGHLIGHT_CHARS ? "" : html;
 }
