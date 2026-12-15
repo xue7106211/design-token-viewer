@@ -17,8 +17,7 @@ import { TypographyFieldList } from "./typography-preview";
 import { ArrowRight, Link2, X, GripVertical } from "lucide-react";
 
 import { getAndroidResourceName } from "@/lib/code-generators/android";
-import { toCSSVarName } from "@/lib/code-generators/css";
-import { stripCodeSyntaxPrefix } from "@/lib/code-generators/utils";
+import { getCSSVarName } from "@/lib/code-generators/css";
 import { GroupLabel } from "./group-label";
 
 const POPOVER_TRANSITION = { duration: 0.25, ease: [0.165, 0.84, 0.44, 1] as const };
@@ -519,7 +518,7 @@ const TokenMetaForm = React.forwardRef<
   const currentReferenceId = raw?.type === "ALIAS" ? raw.id : null;
 
   // Auto-generated code syntax names (derived from token name by code generators)
-  const autoWebName = toCSSVarName(stripCodeSyntaxPrefix(token.name));
+  const autoWebName = getCSSVarName(token, tokens);
   const autoAndroidName = getAndroidResourceName(token, modeId);
 
   // Resolve effective codeSyntax: own > referenced target > auto-generated
@@ -542,7 +541,7 @@ const TokenMetaForm = React.forwardRef<
 
   // Sync local state when token updates from store (e.g. after saving name)
   useEffect(() => {
-    const syncWeb = toCSSVarName(stripCodeSyntaxPrefix(token.name));
+    const syncWeb = getCSSVarName(token, tokens);
     const syncAndroid = getAndroidResourceName(token, modeId);
     const syncField = (field: "WEB" | "ANDROID" | "iOS", autoVal?: string) => {
       if (token.codeSyntax?.[field]) return token.codeSyntax[field];

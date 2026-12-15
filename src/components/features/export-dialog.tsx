@@ -75,7 +75,7 @@ export function ExportDialog() {
   const [format, setFormat] = useState<ExportFormat>("android");
   const [open, setOpen] = useState(false);
   const [snapshots, setSnapshots] = useState<SnapshotRecord[]>([]);
-  const [source, setSource] = useState("current");
+  const [source, setSource] = useState("all");
   const [remoteCode, setRemoteCode] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);

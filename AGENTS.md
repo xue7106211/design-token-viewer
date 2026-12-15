@@ -368,6 +368,7 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 - Token 编辑弹窗使用 Portal + 可拖拽浮窗，而非内联表单
 - Inspector 面板宽度可拖拽调整 (280-560px)，持久化到 localStorage
 - Android XML 中 codeSyntax.ANDROID 优先于从 token name 派生的名称
+- CSS 变量名取 Token 名的末段（`solid/grey/miuix_ref_x` → `--miuix_ref_x`），不读 codeSyntax.WEB；末段在文档内重名时，相关 Token 回退为完整路径名。别名输出 `var(--目标)`，目标不在本次导出范围内时带解析值作回退（`var(--目标, #0e1012)`）；TYPOGRAPHY 字段级别名仍输出字面值。CSS 导出（导出对话框和 `/api/export`）在一个文件里同时写深浅色：`:root` 放所有 Token 的 Light 值（只有一个 Mode 的 Token 用该 Mode），`@media (prefers-color-scheme: dark) { :root { … } }` 只重写 Dark 值不同的变量，供 HyperOS H5 页面跟随系统深色模式。Inspector 和列表里的单条代码仍显示当前选中的 Mode
 - `stripCodeSyntaxPrefix` 会去除中文前缀（如 "文字_on_surface" → "on_surface"），这是 HyperOS 特有的命名约定
 - rebuildRawJSON 始终输出 Figma Native 格式，即使原始输入是 Variables2CSS
 - DTCG converter、Figma Native parser 与 rebuildRawJSON 保留受支持的 description/scopes；Inspector 展示非空 description，并对 COLOR、NUMBER、STRING、BOOLEAN 四种 Token 固定展示 Token Scope。Scope 位于 description 之后、COLOR 对比度之前；多个 scope 按源顺序分别显示为 Badge，无 scope 或仅含空白值时显示“未设置”

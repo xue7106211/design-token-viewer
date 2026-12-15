@@ -1,8 +1,8 @@
 import type { DesignToken, CodeFormat } from "@/types/token";
-import { generateCSSToken, generateCSSBlock } from "./css";
+import { generateCSSToken, generateCSSThemeBlock } from "./css";
 import { generateAndroidToken, generateAndroidExportBlock } from "./android";
 
-export { generateCSSToken, generateCSSBlock } from "./css";
+export { generateCSSToken, generateCSSBlock, generateCSSThemeBlock } from "./css";
 export { generateAndroidToken, generateAndroidBlock, generateAndroidExportBlock } from "./android";
 
 /**
@@ -16,7 +16,7 @@ export function generateTokenCode(
 ): string {
   switch (format) {
     case "css":
-      return generateCSSToken(token, modeId);
+      return generateCSSToken(token, modeId, tokens);
     case "android":
       return generateAndroidToken(token, modeId, tokens);
   }
@@ -34,7 +34,7 @@ export function getTokenCodeIdentifier(code: string, format: CodeFormat): string
 
 /**
  * Generate code block for multiple tokens.
- * Android export writes Light and Dark into one file. CSS stays on `modeId`.
+ * Android and CSS exports both write Light and Dark into one file. `modeId` is unused for these blocks.
  */
 export function generateTokenBlock(
   tokenList: DesignToken[],
@@ -44,7 +44,7 @@ export function generateTokenBlock(
 ): string {
   switch (format) {
     case "css":
-      return generateCSSBlock(tokenList, modeId);
+      return generateCSSThemeBlock(tokenList, tokens);
     case "android":
       return generateAndroidExportBlock(tokenList, tokens);
   }

@@ -162,7 +162,7 @@ describe("TYPOGRAPHY tokens", () => {
   it("exports a CSS font shorthand", () => {
     const { tokens } = load();
     expect(generateCSSToken(tokens.ts_1, "mode_light")).toBe(
-      '--text_style-miuix_text_style_headline_large_medium: 500 32px/42px "MiSans";'
+      '--miuix_text_style_headline_large_medium: 500 32px/42px "MiSans";'
     );
   });
 
@@ -182,7 +182,7 @@ describe("TYPOGRAPHY tokens", () => {
     if (resolved.type !== "TYPOGRAPHY") throw new Error("expected typography");
     expect(formatTypographySummary(resolved.value)).toBe("MiSans Medium · 32/Auto");
     expect(generateCSSToken(tokens.ts_1, "mode_light")).toBe(
-      '--text_style-miuix_text_style_headline_large_medium: 500 32px/normal "MiSans";'
+      '--miuix_text_style_headline_large_medium: 500 32px/normal "MiSans";'
     );
     expect(generateAndroidToken(tokens.ts_1, "mode_light", tokens)).not.toContain("lineHeight");
 
@@ -200,7 +200,7 @@ describe("TYPOGRAPHY tokens", () => {
     if (percentResolved.type !== "TYPOGRAPHY") throw new Error("expected typography");
     expect(formatTypographySummary(percentResolved.value)).toBe("MiSans Medium · 16/140%");
     expect(generateCSSToken(percentTokens.ts_1, "mode_light")).toBe(
-      '--text_style-miuix_text_style_headline_large_medium: 500 16px/140% "MiSans";'
+      '--miuix_text_style_headline_large_medium: 500 16px/140% "MiSans";'
     );
     expect(generateAndroidToken(percentTokens.ts_1, "mode_light", percentTokens)).toContain(
       '    <item name="android:lineHeight">22.4sp</item>'
