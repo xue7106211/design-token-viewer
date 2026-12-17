@@ -108,12 +108,23 @@ function makeToken(type: TokenType = "COLOR", scopes?: string[]): DesignToken {
   };
 }
 
-function setupStore(token: DesignToken) {
+function setupStore(
+  token: DesignToken,
+  options?: {
+    activeModeId?: string;
+    activeCollection?: {
+      id: string;
+      name: string;
+      modes: { modeId: string; name: string }[];
+      tokenIds: string[];
+    } | null;
+  }
+) {
   const state = {
     selectedTokenId: token.id,
     tokens: { [token.id]: token, [fontSizeToken.id]: fontSizeToken },
-    activeCollection: null,
-    activeModeId: "light",
+    activeCollection: options?.activeCollection ?? null,
+    activeModeId: options?.activeModeId ?? "light",
     selectToken: vi.fn(),
     inspectorOpen: true,
     setInspectorOpen: vi.fn(),
@@ -217,5 +228,46 @@ describe("TokenInspector TYPOGRAPHY", () => {
     expect(screen.getByText("32/Auto")).toBeInTheDocument();
     expect(screen.getByText("Auto")).toBeInTheDocument();
     expect(screen.queryByText("42px")).not.toBeInTheDocument();
+  });
+});
+
+describe("TokenInspector widget modes", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows White and Black values inside Light and labels both modes", () => {
+    const token = makeToken("COLOR");
+    token.rawValues = {
+      mode_white: { type: "COLOR", value: { r: 1, g: 1, b: 1, a: 1 } },
+      mode_black: { type: "COLOR", value: { r: 0, g: 0, b: 0, a: 1 } },
+    };
+    token.resolvedValues = {
+      mode_white: { type: "COLOR", value: { r: 1, g: 1, b: 1, a: 1 } },
+      mode_black: { type: "COLOR", value: { r: 0, g: 0, b: 0, a: 1 } },
+    };
+    setupStore(token, {
+      activeModeId: "mode_light",
+      activeCollection: {
+        id: "col_semantic",
+        name: "Semantic Token",
+        modes: [
+          { modeId: "mode_light", name: "Light" },
+          { modeId: "mode_dark", name: "Dark" },
+          { modeId: "mode_white", name: "White" },
+          { modeId: "mode_black", name: "Black" },
+        ],
+        tokenIds: [token.id],
+      },
+    });
+
+    render(<TokenInspector />);
+
+    expect(screen.getByText(/桌面小部件 Token/)).toBeInTheDocument();
+    expect(screen.getAllByText("White").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Black").length).toBeGreaterThan(0);
+    expect(screen.getByText("在 Light 视图中显示")).toBeInTheDocument();
+    expect(screen.getByText("在 Dark 视图中显示")).toBeInTheDocument();
+    expect(screen.queryByText("Light")).not.toBeInTheDocument();
   });
 });

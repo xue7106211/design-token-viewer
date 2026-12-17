@@ -3,6 +3,7 @@
 import { useTokenStore } from "@/stores/token-store";
 import { TokenCard } from "./token-card";
 import { orderTokenIdsByTree } from "@/lib/tree-builder";
+import { valueModeId } from "@/lib/mode-display";
 import { GroupLabel } from "./group-label";
 import { TokenTypeBadge, getUniformTokenType } from "./token-type-badge";
 
@@ -10,6 +11,7 @@ export function TokenGrid() {
   const filteredTokenIds = useTokenStore((s) => s.filteredTokenIds);
   const tokens = useTokenStore((s) => s.tokens);
   const tree = useTokenStore((s) => s.tree);
+  const activeModeId = useTokenStore((s) => s.activeModeId);
 
   if (filteredTokenIds.length === 0) {
     return (
@@ -19,14 +21,25 @@ export function TokenGrid() {
     );
   }
 
-  // Group tokens by their group path
+  // Group tokens by their group path. Skip tokens with no value in the active mode
+  // so a group header is never rendered above an empty set of cards.
   const groups = new Map<string, string[]>();
   for (const id of orderTokenIdsByTree(tree, filteredTokenIds)) {
     const token = tokens[id];
     if (!token) continue;
+    const modeId = valueModeId(token, activeModeId);
+    if (!modeId || token.resolvedValues[modeId] == null) continue;
     const group = token.group || "(root)";
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group)!.push(id);
+  }
+
+  if (groups.size === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <p className="text-sm text-muted-foreground">没有匹配的 Token</p>
+      </div>
+    );
   }
 
   return (

@@ -19,6 +19,7 @@ import { ArrowRight, Link2, X, GripVertical } from "lucide-react";
 import { getAndroidResourceName } from "@/lib/code-generators/android";
 import { getCSSVarName } from "@/lib/code-generators/css";
 import { GroupLabel } from "./group-label";
+import { switcherModes, systemModeId, valueModeId } from "@/lib/mode-display";
 
 const POPOVER_TRANSITION = { duration: 0.25, ease: [0.165, 0.84, 0.44, 1] as const };
 
@@ -330,10 +331,10 @@ export function TokenEditPopover() {
   const token = tokens[editingTokenId];
   if (!token) return null;
 
-  const modeId = activeModeId ?? Object.keys(token.rawValues)[0];
+  const modeId = valueModeId(token, activeModeId) ?? Object.keys(token.rawValues)[0];
   const raw = token.rawValues[modeId];
   const isAliasMode = raw?.type === "ALIAS";
-  const modes = activeCollection?.modes ?? [];
+  const modes = switcherModes(activeCollection?.modes ?? []);
   const hasMultipleModes = modes.length > 1;
   const isTypography = token.type === "TYPOGRAPHY";
   const referenceOptions = Object.values(tokens)
@@ -405,7 +406,7 @@ export function TokenEditPopover() {
           {hasMultipleModes && (
             <SegmentedControl
               ariaLabel="切换编辑模式"
-              value={modeId}
+              value={systemModeId(activeModeId) ?? modeId}
               options={modes.map((m) => ({ value: m.modeId, label: m.name }))}
               onChange={setActiveMode}
             />

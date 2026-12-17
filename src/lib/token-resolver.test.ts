@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveTokens, getAliasChain } from "./token-resolver";
+import { aliasTargetIdForMode, resolveTokens, getAliasChain } from "./token-resolver";
 import type { ParsedTokenData, DesignToken } from "@/types/token";
 
 function makeToken(
@@ -96,6 +96,20 @@ describe("resolveTokens", () => {
       type: "STRING",
       value: "[Circular Reference]",
     });
+  });
+});
+
+describe("aliasTargetIdForMode", () => {
+  it("uses the alias stored on the requested mode", () => {
+    const token = makeToken("widget", "widget/fill/primary", {
+      mode_white: { type: "ALIAS", id: "white-ref" },
+      mode_black: { type: "ALIAS", id: "black-ref" },
+    });
+    token.aliasOf = "black-ref";
+
+    expect(aliasTargetIdForMode(token, "mode_white")).toBe("white-ref");
+    expect(aliasTargetIdForMode(token, "mode_black")).toBe("black-ref");
+    expect(aliasTargetIdForMode(token, "mode_light")).toBeUndefined();
   });
 });
 

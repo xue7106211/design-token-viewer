@@ -26,6 +26,8 @@ const COLUMNS = [
   "description",
   "Light",
   "Dark",
+  "White",
+  "Black",
   "valueKind",
   "fontFamily",
   "fontStyle",
@@ -197,20 +199,23 @@ function pushVariableRow(rows, errors, index, collection, entry) {
   const layer = LAYER_BY_COLLECTION[collection.name];
   if (!type) errors.push(`${collection.name}/${fullName} 不支持的类型 ${figmaType}`);
   if (!layer) errors.push(`${collection.name}/${fullName} 未知 Collection`);
-  const lightAt = modeIndex(collection.modes, "Light");
-  const darkAt = modeIndex(collection.modes, "Dark");
-  if (lightAt < 0 || darkAt < 0) errors.push(`${collection.name} 缺少 Light / Dark 模式`);
-  const light = lightAt < 0 ? undefined : values[lightAt];
-  const dark = darkAt < 0 ? undefined : values[darkAt];
   const owner = `${collection.name}/${fullName}`;
-  if (isAlias(light) && light[0] === "@" && !index.has(`${light[1]}\0${light[2]}`)) {
-    errors.push(`${owner} Light 未解析别名 ${light[1]}/${light[2]}`);
+  const cells = {};
+  const kinds = [];
+  for (const modeName of ["Light", "Dark", "White", "Black"]) {
+    const at = modeIndex(collection.modes, modeName);
+    const value = at < 0 ? null : values[at];
+    if (value == null) {
+      cells[modeName] = "";
+      continue;
+    }
+    if (isAlias(value) && value[0] === "@" && !index.has(`${value[1]}\0${value[2]}`)) {
+      errors.push(`${owner} ${modeName} 未解析别名 ${value[1]}/${value[2]}`);
+    }
+    kinds.push(isAlias(value) ? "alias" : "raw");
+    cells[modeName] = formatModeValue(value, figmaType, `${owner} ${modeName}`, errors);
   }
-  if (isAlias(dark) && dark[0] === "@" && !index.has(`${dark[1]}\0${dark[2]}`)) {
-    errors.push(`${owner} Dark 未解析别名 ${dark[1]}/${dark[2]}`);
-  }
-  const lightKind = isAlias(light) ? "alias" : "raw";
-  const darkKind = isAlias(dark) ? "alias" : "raw";
+  if (kinds.length === 0) errors.push(`${owner} 没有任何 Mode 值`);
   const { name, group } = splitPath(fullName);
   rows.push({
     name,
@@ -219,9 +224,8 @@ function pushVariableRow(rows, errors, index, collection, entry) {
     role: roleFromName(name),
     group,
     description: description ?? "",
-    Light: formatModeValue(light, figmaType, `${owner} Light`, errors),
-    Dark: formatModeValue(dark, figmaType, `${owner} Dark`, errors),
-    valueKind: lightKind === darkKind ? lightKind : "mixed",
+    ...cells,
+    valueKind: kinds.every((kind) => kind === kinds[0]) ? (kinds[0] ?? "") : "mixed",
     ...emptyFontColumns(),
   });
 }
@@ -283,6 +287,8 @@ function pushTextStyleRow(rows, errors, index, entry) {
     description: description ?? "",
     Light: "",
     Dark: "",
+    White: "",
+    Black: "",
     valueKind: "style",
     fontFamily: display.fontFamily == null ? "" : String(display.fontFamily),
     fontStyle: display.fontStyle == null ? "" : String(display.fontStyle),

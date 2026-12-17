@@ -660,4 +660,32 @@ describe("generateAndroidExportBlock — light and dark in one file", () => {
       '<color name="miuix_ref_blue_solid_level_1900">#0000FF</color>'
     );
   });
+
+  it("exports widget colors as _white and _black, referencing the Light resource", () => {
+    const widget = makeToken({
+      id: "widget",
+      name: "widget/text/miuix_sys_color_widget_text_primary",
+      type: "COLOR",
+      isAlias: true,
+      aliasOf: "blue",
+      rawValues: {
+        mode_white: { type: "ALIAS", id: "blue" },
+        mode_black: { type: "ALIAS", id: "blue" },
+      },
+      resolvedValues: {
+        mode_white: { type: "COLOR", value: { r: 0, g: 0, b: 1, a: 1 } },
+        mode_black: { type: "COLOR", value: { r: 0, g: 0, b: 0.5, a: 1 } },
+      },
+    });
+    const result = generateAndroidExportBlock([widget], { ...tokens, widget });
+    expect(result).toContain(
+      '<color name="miuix_sys_color_widget_text_primary_white">@color/miuix_ref_blue_solid_level_1900_light</color>'
+    );
+    expect(result).toContain(
+      '<color name="miuix_sys_color_widget_text_primary_black">@color/miuix_ref_blue_solid_level_1900_light</color>'
+    );
+    expect(result.indexOf("<!-- white -->")).toBeLessThan(result.indexOf("<!-- black -->"));
+    expect(result).not.toContain("prefers-color-scheme");
+    expect(result).not.toContain("miuix_sys_color_widget_text_primary_light");
+  });
 });

@@ -4,6 +4,7 @@ import { useRef, useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTokenStore } from "@/stores/token-store";
 import { getAliasChain } from "@/lib/token-resolver";
+import { usesWidgetPalette, valueModeId, widgetModeCaption } from "@/lib/mode-display";
 import { generateTokenCode } from "@/lib/code-generators";
 import { colorToHex, colorToHexWithAlpha, colorToRGB, colorToHSL, contrastRatio, getWCAGLevel } from "@/lib/contrast";
 import { ColorSwatch } from "./color-swatch";
@@ -170,8 +171,10 @@ function InspectorContent({ token }: { token: DesignToken }) {
   const setInspectorOpen = useTokenStore((s) => s.setInspectorOpen);
   const codeFormat = useTokenStore((s) => s.codeFormat);
 
-  const modeId = activeModeId ?? Object.keys(token.resolvedValues)[0];
+  const modeId = valueModeId(token, activeModeId) ?? Object.keys(token.resolvedValues)[0];
   const resolved = token.resolvedValues[modeId];
+  const widgetPalette = usesWidgetPalette(token);
+  const currentModeName = activeCollection?.modes.find((mode) => mode.modeId === modeId)?.name;
   const code = generateTokenCode(token, codeFormat, modeId, tokens);
   const description = token.description?.trim();
   const scopes = token.scopes?.map((scope) => scope.trim()).filter(Boolean) ?? [];
@@ -211,6 +214,17 @@ function InspectorContent({ token }: { token: DesignToken }) {
         <div className="min-w-0 w-full space-y-4 overflow-hidden p-3">
           {/* Current Value Preview */}
           <Section title="当前值">
+            {widgetPalette && (
+              <div className="space-y-1.5 rounded-md bg-muted/35 px-2.5 py-2 text-xs leading-relaxed text-foreground/85">
+                <p>
+                  这是桌面小部件 Token，使用 <span className="font-medium text-foreground">White / Black</span> 模式，没有 Light / Dark 取值。
+                </p>
+                <p>
+                  Light 视图显示 White，Dark 视图显示 Black。当前显示的是{" "}
+                  <span className="font-medium text-foreground">{currentModeName ?? modeId}</span>。
+                </p>
+              </div>
+            )}
             {resolved?.type === "COLOR" && (
               <div className="min-w-0 space-y-3">
                 <div className="min-w-0 [&>button]:max-w-full [&>div]:max-w-full">
@@ -268,10 +282,15 @@ function InspectorContent({ token }: { token: DesignToken }) {
                         key={mode.modeId}
                         className={cn(
                           "flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2.5",
-                          mode.modeId === activeModeId && "border-primary/30 bg-primary/5"
+                          mode.modeId === modeId && "border-primary/30 bg-primary/5"
                         )}
                       >
-                        <span className="shrink-0 text-xs font-medium">{mode.name}</span>
+                        <span className="shrink-0">
+                          <span className="block text-xs font-medium">{mode.name}</span>
+                          {widgetModeCaption(mode.modeId) && (
+                            <span className="block text-[10px] text-muted-foreground">{widgetModeCaption(mode.modeId)}</span>
+                          )}
+                        </span>
                         {modeResolved.type === "COLOR" && (
                           <div className="min-w-0 flex-1 overflow-hidden [&>button]:max-w-full [&>div]:min-w-0 [&>div]:justify-end [&_span]:min-w-0 [&_span]:truncate">
                             <ColorSwatch color={modeResolved.value} size="sm" showLabel />

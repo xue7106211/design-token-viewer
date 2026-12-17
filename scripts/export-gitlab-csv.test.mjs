@@ -218,6 +218,54 @@ describe("GitLab CSV", () => {
     expect(snapshotFromDelta(baseline, [{ part: 0, checksum: baseline.checksum }])).toBe(baseline);
   });
 
+  it("Semantic 里的小部件 Token 写入 White / Black 列", () => {
+    const widgetSnapshot = {
+      format: "figma-variables@1",
+      collections: [
+        collection("Reference Token", [
+          ["solid/white/kit/miuix_ref_white_solid_kit_level_1000", "COLOR", [[1, 1, 1, 1], [1, 1, 1, 1]], [], "", {}],
+          ["solid/black/kit/miuix_ref_black_solid_kit_level_1000", "COLOR", [[0, 0, 0, 1], [0, 0, 0, 1]], [], "", {}],
+        ]),
+        {
+          name: "Semantic Token",
+          modes: ["Light", "Dark", "White", "Black"],
+          variables: [[
+            "widget/text/miuix_sys_color_widget_text_primary",
+            "COLOR",
+            [
+              null,
+              null,
+              ["@", "Reference Token", "solid/white/kit/miuix_ref_white_solid_kit_level_1000"],
+              ["@", "Reference Token", "solid/black/kit/miuix_ref_black_solid_kit_level_1000"],
+            ],
+            [],
+            "桌面小部件",
+            {},
+          ]],
+        },
+      ],
+      textStyles: [],
+    };
+    const result = exportGitlabCsv(widgetSnapshot);
+    expect(result.ok).toBe(true);
+    expect(result.rows.find((row) => row.name === "miuix_sys_color_widget_text_primary")).toMatchObject({
+      layer: "Semantic",
+      group: "widget/text",
+      Light: "",
+      Dark: "",
+      White: "miuix_ref_white_solid_kit_level_1000",
+      Black: "miuix_ref_black_solid_kit_level_1000",
+      valueKind: "alias",
+    });
+    expect(result.rows.find((row) => row.name === "miuix_ref_white_solid_kit_level_1000")).toMatchObject({
+      White: "",
+      Black: "",
+      Light: "#FFFFFF",
+      Dark: "#FFFFFF",
+    });
+    expect(result.csv.split("\r\n")[0].replace(/^\uFEFF/, "")).toContain("Light,Dark,White,Black,valueKind");
+  });
+
   it("角色取名字中最早的关键词", () => {
     expect(roleFromName("miuix_sys_color_stroke_divider")).toBe("stroke");
     expect(roleFromName("miuix_ref_font_size_32")).toBe("fontSize");

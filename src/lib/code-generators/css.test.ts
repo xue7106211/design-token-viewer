@@ -97,4 +97,19 @@ describe("CSS theme export", () => {
   it("omits the dark block when nothing differs", () => {
     expect(generateCSSThemeBlock([radius], all)).toBe(":root {\n  --miuix_sys_radius_8: 8px;\n}");
   });
+
+  it("keeps widget White in :root and Black off the system dark theme", () => {
+    const white = { type: "COLOR" as const, value: { r: 1, g: 1, b: 1, a: 1 } };
+    const black = { type: "COLOR" as const, value: { r: 0, g: 0, b: 0, a: 1 } };
+    const widget = makeToken("widget", "widget/text/miuix_sys_color_widget_text_primary", white);
+    widget.rawValues = {
+      mode_white: { type: "COLOR", value: white.value },
+      mode_black: { type: "COLOR", value: black.value },
+    };
+    widget.resolvedValues = { mode_white: white, mode_black: black };
+    const css = generateCSSThemeBlock([widget]);
+    expect(css).toContain(":root {\n  --miuix_sys_color_widget_text_primary: #ffffff;\n}");
+    expect(css).toContain('[data-widget-theme="black"] {\n  --miuix_sys_color_widget_text_primary: #000000;\n}');
+    expect(css).not.toContain("prefers-color-scheme");
+  });
 });

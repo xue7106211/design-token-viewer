@@ -201,7 +201,7 @@ export function generateAndroidToken(
       if (targetToken) {
         let refName = getReferenceName(targetToken);
         if (options?.suffixFirstLevelColor && isFirstLevelColor(targetToken)) {
-          refName = withFirstLevelColorSuffix(refName, resolvedModeId);
+          refName = withFirstLevelColorSuffix(refName, referenceSuffixMode(targetToken, resolvedModeId));
         }
         if (token.type === "TYPOGRAPHY") {
           // A text style aliasing another text style inherits it as the parent style.
@@ -284,6 +284,16 @@ function availableModeIds(token: DesignToken): string[] {
   return [...new Set([...Object.keys(token.resolvedValues), ...Object.keys(token.rawValues)])].sort(compareModeIds);
 }
 
+/** A widget mode has no matching value on a Light/Dark reference, so the reference keeps its Light resource name. */
+function referenceSuffixMode(target: DesignToken, modeId: string): string {
+  const available = availableModeIds(target);
+  if (available.includes(modeId)) return modeId;
+  if (available.includes("mode_light")) return "mode_light";
+  return available[0] ?? modeId;
+}
+
+const THEME_MODE_ORDER = ["mode_light", "mode_dark", "mode_white", "mode_black"] as const;
+
 /** Colors are the only resources that differ between Light and Dark, so only they are split by mode. */
 function exportsBothColorModes(token: DesignToken): boolean {
   return token.type === "COLOR" && !explicitAndroidName(token);
@@ -306,8 +316,8 @@ export function generateAndroidBlock(
 }
 
 /**
- * Android export: Light colors, then Dark colors, then every non-color resource once.
- * Only COLOR names and `@color/` references gain `_light` / `_dark`.
+ * Android export: Light, Dark, then widget White and Black colors, then every non-color resource once.
+ * System colors gain `_light` / `_dark`. Widget colors gain `_white` / `_black`.
  * Dimen, string, and text-style names stay unsuffixed. Their value comes from Light when that mode exists.
  */
 export function generateAndroidExportBlock(
@@ -315,8 +325,12 @@ export function generateAndroidExportBlock(
   tokens?: Record<string, DesignToken>
 ): string {
   const options: AndroidTokenOptions = { suffixFirstLevelColor: true, colorOnlyModeSuffix: true };
-  const light: string[] = [];
-  const dark: string[] = [];
+  const buckets: Record<(typeof THEME_MODE_ORDER)[number], string[]> = {
+    mode_light: [],
+    mode_dark: [],
+    mode_white: [],
+    mode_black: [],
+  };
   const rest: string[] = [];
 
   for (const token of tokenList) {
@@ -326,7 +340,7 @@ export function generateAndroidExportBlock(
       continue;
     }
 
-    const paired = availableModeIds(token).filter((id) => id === "mode_light" || id === "mode_dark");
+    const paired = THEME_MODE_ORDER.filter((id) => availableModeIds(token).includes(id));
     if (paired.length === 0) {
       const modeId = singleExportModeId(token);
       if (modeId) rest.push(generateAndroidToken(token, modeId, tokens, options));
@@ -335,15 +349,20 @@ export function generateAndroidExportBlock(
 
     for (const modeId of paired) {
       const entry = generateAndroidToken(token, modeId, tokens, options);
-      if (!entry) continue;
-      if (modeId === "mode_dark") dark.push(entry);
-      else light.push(entry);
+      if (entry) buckets[modeId].push(entry);
     }
   }
 
+  const labeled: Array<[(typeof THEME_MODE_ORDER)[number], string]> = [
+    ["mode_light", "light"],
+    ["mode_dark", "dark"],
+    ["mode_white", "white"],
+    ["mode_black", "black"],
+  ];
   const entries = [
-    ...(light.length > 0 ? ["<!-- light -->", ...light] : []),
-    ...(dark.length > 0 ? ["<!-- dark -->", ...dark] : []),
+    ...labeled.flatMap(([modeId, label]) =>
+      buckets[modeId].length > 0 ? [`<!-- ${label} -->`, ...buckets[modeId]] : []
+    ),
     ...rest,
   ];
   return wrapAndroidResources(entries);

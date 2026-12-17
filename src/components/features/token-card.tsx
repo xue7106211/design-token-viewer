@@ -6,6 +6,8 @@ import { ColorSwatch } from "./color-swatch";
 import { NumberPreview } from "./number-preview";
 import { TypographyPreview } from "./typography-preview";
 import { getTypographyFieldAliases } from "@/lib/typography";
+import { aliasTargetIdForMode } from "@/lib/token-resolver";
+import { switcherModes, valueModeId } from "@/lib/mode-display";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Braces, Link2 } from "lucide-react";
 import { TokenTypeBadge } from "./token-type-badge";
@@ -23,14 +25,15 @@ export function TokenCard({ token, showType = true }: TokenCardProps) {
   const selectToken = useTokenStore((s) => s.selectToken);
   const selectedTokenId = useTokenStore((s) => s.selectedTokenId);
 
-  const modeId = activeModeId ?? Object.keys(token.resolvedValues)[0];
-  const resolvedValue = token.resolvedValues[modeId];
+  const modeId = valueModeId(token, activeModeId);
+  const resolvedValue = modeId ? token.resolvedValues[modeId] : undefined;
   const isSelected = selectedTokenId === token.id;
 
-  if (!resolvedValue) return null;
+  if (!modeId || !resolvedValue) return null;
 
   const shortName = token.path[token.path.length - 1];
-  const aliasTarget = token.aliasOf ? tokens[token.aliasOf] : undefined;
+  const aliasId = aliasTargetIdForMode(token, modeId);
+  const aliasTarget = aliasId ? tokens[aliasId] : undefined;
   const modeCount = Object.keys(token.resolvedValues).length;
 
   const fieldAliasCount = Object.keys(getTypographyFieldAliases(token.rawValues[modeId])).length;
@@ -102,7 +105,7 @@ export function TokenCard({ token, showType = true }: TokenCardProps) {
         </div>
 
         <div className="mt-auto flex min-w-0 items-center justify-between gap-2 text-[10px] text-muted-foreground">
-          {token.isAlias ? (
+          {aliasTarget ? (
             <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-muted/55 px-1.5 py-1">
               <Link2 className="h-3 w-3 shrink-0" />
               <ArrowRight className="h-2.5 w-2.5 shrink-0" />
@@ -116,9 +119,9 @@ export function TokenCard({ token, showType = true }: TokenCardProps) {
           ) : (
             <span className="rounded-md bg-muted/45 px-1.5 py-1">源 Token</span>
           )}
-          {activeCollection && activeCollection.modes.length > 1 && (
+          {activeCollection && switcherModes(activeCollection.modes).length > 1 && (
             <span className="shrink-0 rounded-md border bg-background px-1.5 py-1 tabular-nums">
-              {modeCount}/{activeCollection.modes.length} 个模式
+              {modeCount}/{switcherModes(activeCollection.modes).length} 个模式
             </span>
           )}
         </div>

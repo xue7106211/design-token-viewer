@@ -122,10 +122,18 @@ function resolveTypography(
   return { type: "TYPOGRAPHY", value: result as unknown as TypographyValue };
 }
 
-/**
- * Get the full alias resolution chain for a token in a given mode.
- * Returns array of [tokenId, tokenName] pairs from start to final value.
- */
+/** Alias target for the active mode. Modes can point at different tokens. */
+export function aliasTargetIdForMode(
+  token: Pick<DesignToken, "rawValues" | "aliasOf">,
+  modeId: string | undefined
+): string | undefined {
+  const raw = modeId ? token.rawValues[modeId] : undefined;
+  if (raw?.type === "ALIAS") return raw.id;
+  if (!modeId) return token.aliasOf;
+  return undefined;
+}
+
+/** Full alias chain for one mode, from the token to the concrete value. */
 export function getAliasChain(
   tokenId: string,
   modeId: string,

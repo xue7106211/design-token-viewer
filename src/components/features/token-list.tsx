@@ -21,6 +21,8 @@ import { orderTokenIdsByTree } from "@/lib/tree-builder";
 import { ColorSwatch } from "./color-swatch";
 import { colorToHex } from "@/lib/contrast";
 import { generateTokenCode, getTokenCodeIdentifier } from "@/lib/code-generators";
+import { aliasTargetIdForMode } from "@/lib/token-resolver";
+import { valueModeId } from "@/lib/mode-display";
 import { TokenTypeBadge, getUniformTokenType } from "./token-type-badge";
 import { cn } from "@/lib/utils";
 import { GroupLabel } from "./group-label";
@@ -415,12 +417,14 @@ export function TokenList() {
     for (const id of orderTokenIdsByTree(tree, filteredTokenIds)) {
       const token = tokens[id];
       if (!token) continue;
+      const modeId = valueModeId(token, activeModeId);
+      if (!modeId || token.resolvedValues[modeId] == null) continue;
       const group = token.group || "(root)";
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group)!.push(id);
     }
     return Array.from(groups.entries());
-  }, [filteredTokenIds, tokens, tree]);
+  }, [activeModeId, filteredTokenIds, tokens, tree]);
 
   /** 每个分组的统一类型；混合类型的分组为 null，此时类型显示在每一行 */
   const groupTypes = useMemo(
@@ -527,7 +531,7 @@ export function TokenList() {
 
   // ---- 空状态 ----
   // 筛选结果为空时显示提示信息
-  if (filteredTokenIds.length === 0) {
+  if (filteredTokenIds.length === 0 || groupedEntries.length === 0) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center p-4 text-center">
         <p className="text-sm text-muted-foreground">没有匹配的 Token</p>
@@ -627,12 +631,13 @@ export function TokenList() {
                   const token = tokens[id];
                   if (!token) return null;
                   // 确定当前模式：优先使用激活的模式，否则取第一个可用模式
-                  const modeId = activeModeId ?? Object.keys(token.resolvedValues)[0];
-                  const resolved = token.resolvedValues[modeId];
-                  if (!resolved) return null;
+                  const modeId = valueModeId(token, activeModeId);
+                  const resolved = modeId ? token.resolvedValues[modeId] : undefined;
+                  if (!modeId || !resolved) return null;
 
                   // 根据当前代码格式生成对应的代码片段（CSS var / SCSS / JS 等）
                   const code = generateTokenCode(token, codeFormat, modeId, tokens);
+                  const aliasId = aliasTargetIdForMode(token, modeId);
 
                   return (
                     <TokenListRow
@@ -643,8 +648,8 @@ export function TokenList() {
                       code={code}
                       codeIdentifier={getTokenCodeIdentifier(code, codeFormat)}
                       showType={!groupTypes.get(groupName)}
-                      isAlias={token.isAlias}
-                      aliasName={token.aliasOf ? tokens[token.aliasOf]?.name : undefined}
+                      isAlias={Boolean(aliasId)}
+                      aliasName={aliasId ? tokens[aliasId]?.name : undefined}
                       fieldRefCount={Object.keys(getTypographyFieldAliases(token.rawValues[modeId])).length}
                       isSelected={selectedIds.has(id)}
                       stickyShadow={stickyShadow}

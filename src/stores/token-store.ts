@@ -9,6 +9,7 @@ import type {
   CodeFormat,
 } from "@/types/token";
 import { buildTokenTree } from "@/lib/tree-builder";
+import { switcherModes, systemModeId, valueModeId } from "@/lib/mode-display";
 import { useChangeLogStore } from "@/stores/changelog-store";
 import { rebuildRawJSON } from "@/lib/token-rebuilder";
 import {
@@ -133,19 +134,21 @@ export const useTokenStore = create<TokenState>()(
           collections.find((collection) => collection.id === fallbackCollectionId) ??
           collections[0] ??
           null;
+        const modes = activeCollection ? switcherModes(activeCollection.modes) : [];
         const activeMode =
-          activeCollection?.modes.find((mode) => mode.modeId === preferredModeId) ??
-          activeCollection?.modes[0] ??
+          modes.find((mode) => mode.modeId === systemModeId(preferredModeId)) ??
+          modes[0] ??
           null;
         const tree = buildTokenTree(
-          Object.values(document.tokens),
+          tokensForMode(document.tokens, activeMode?.modeId ?? null),
           activeCollection?.name,
           activeCollection?.tokenIds
         );
         const filteredTokenIds = filterTokenIds(
           activeCollection,
           document.tokens,
-          get().searchQuery
+          get().searchQuery,
+          activeMode?.modeId ?? null
         );
         const selectedTokenId = get().selectedTokenId;
         const selectedTokenStillExists = selectedTokenId != null && document.tokens[selectedTokenId] != null;
@@ -270,13 +273,14 @@ export const useTokenStore = create<TokenState>()(
         setActiveCollection: (id: string) => {
           const { collections, tokens, searchQuery } = get();
           const collection = collections.find((c) => c.id === id) ?? null;
-          const firstMode = collection?.modes[0] ?? null;
-          const tree = buildTokenTree(Object.values(tokens), collection?.name, collection?.tokenIds);
+          const firstMode = collection ? switcherModes(collection.modes)[0] ?? null : null;
+          const modeId = firstMode?.modeId ?? null;
+          const tree = buildTokenTree(tokensForMode(tokens, modeId), collection?.name, collection?.tokenIds);
           set({
             activeCollectionId: id,
-            activeModeId: firstMode?.modeId ?? null,
+            activeModeId: modeId,
             activeCollection: collection,
-            filteredTokenIds: filterTokenIds(collection, tokens, searchQuery),
+            filteredTokenIds: filterTokenIds(collection, tokens, searchQuery, modeId),
             tree,
             selectedTokenId: null,
             scrollToTokenId: null,
@@ -285,7 +289,17 @@ export const useTokenStore = create<TokenState>()(
         },
 
         setActiveMode: (modeId: string) => {
-          set({ activeModeId: modeId });
+          const { tokens, activeCollection, searchQuery, selectedTokenId, inspectorOpen } = get();
+          const nextModeId = systemModeId(modeId) ?? modeId;
+          const selected = selectedTokenId ? tokens[selectedTokenId] : undefined;
+          const keepSelection = selected ? tokenDefinesMode(selected, nextModeId) : false;
+          set({
+            activeModeId: nextModeId,
+            tree: buildTokenTree(tokensForMode(tokens, nextModeId), activeCollection?.name, activeCollection?.tokenIds),
+            filteredTokenIds: filterTokenIds(activeCollection, tokens, searchQuery, nextModeId),
+            selectedTokenId: keepSelection ? selectedTokenId : null,
+            inspectorOpen: keepSelection ? inspectorOpen : false,
+          });
         },
 
         selectToken: (id: string | null) => {
@@ -339,10 +353,10 @@ export const useTokenStore = create<TokenState>()(
         },
 
         setSearchQuery: (query: string) => {
-          const { activeCollection, tokens } = get();
+          const { activeCollection, tokens, activeModeId } = get();
           set({
             searchQuery: query,
-            filteredTokenIds: filterTokenIds(activeCollection, tokens, query),
+            filteredTokenIds: filterTokenIds(activeCollection, tokens, query, activeModeId),
           });
         },
 
@@ -443,18 +457,29 @@ export const useTokenStore = create<TokenState>()(
   )
 );
 
+function tokenDefinesMode(token: DesignToken, modeId: string | null) {
+  if (!modeId) return true;
+  return valueModeId(token, modeId) != null;
+}
+
+function tokensForMode(tokens: Record<string, DesignToken>, modeId: string | null) {
+  return Object.values(tokens).filter((token) => tokenDefinesMode(token, modeId));
+}
+
 function filterTokenIds(
   activeCollection: TokenCollection | null,
   tokens: Record<string, DesignToken>,
-  query: string
+  query: string,
+  modeId: string | null
 ) {
   if (!activeCollection) return [];
-  if (!query.trim()) return activeCollection.tokenIds;
-  const lowerQuery = query.toLowerCase();
-  return activeCollection.tokenIds.filter((id) => {
+  const visible = activeCollection.tokenIds.filter((id) => {
     const token = tokens[id];
-    return token?.name.toLowerCase().includes(lowerQuery) ?? false;
+    return token ? tokenDefinesMode(token, modeId) : false;
   });
+  if (!query.trim()) return visible;
+  const lowerQuery = query.toLowerCase();
+  return visible.filter((id) => tokens[id]?.name.toLowerCase().includes(lowerQuery) ?? false);
 }
 
 export function sortCollectionsForDocument(

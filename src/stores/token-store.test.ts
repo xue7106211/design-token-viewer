@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { TokenCollection } from "@/types/token";
+import type { DesignToken, TokenCollection } from "@/types/token";
 import { useChangeLogStore } from "./changelog-store";
 import {
   getDefaultCollectionId,
@@ -74,6 +74,59 @@ describe("token-store collection defaults", () => {
     expect(useChangeLogStore.getState().entries).toEqual([]);
     expect(useChangeLogStore.getState().total).toBe(0);
     expect(useChangeLogStore.getState().epoch).toBe(3);
+  });
+
+  it("shows widget tokens inside Light and keeps White on the Light view", () => {
+    const light: DesignToken = {
+      id: "light",
+      name: "text/miuix_sys_color_text_primary",
+      path: ["text", "miuix_sys_color_text_primary"],
+      type: "COLOR",
+      collection: "Semantic Token",
+      group: "text",
+      rawValues: { mode_light: { type: "COLOR", value: { r: 0, g: 0, b: 0, a: 1 } } },
+      resolvedValues: {},
+      isAlias: false,
+      referencedBy: [],
+    };
+    const widget: DesignToken = {
+      id: "widget",
+      name: "widget/text/miuix_sys_color_widget_text_primary",
+      path: ["widget", "text", "miuix_sys_color_widget_text_primary"],
+      type: "COLOR",
+      collection: "Semantic Token",
+      group: "widget/text",
+      rawValues: { mode_white: { type: "COLOR", value: { r: 1, g: 1, b: 1, a: 1 } } },
+      resolvedValues: {},
+      isAlias: false,
+      referencedBy: [],
+    };
+    const collection: TokenCollection = {
+      id: "col_semantic",
+      name: "Semantic Token",
+      modes: [
+        { modeId: "mode_light", name: "Light" },
+        { modeId: "mode_white", name: "White" },
+      ],
+      tokenIds: ["light", "widget"],
+    };
+    useTokenStore.setState({
+      activeDocumentId: "hyperos4",
+      tokens: { light, widget },
+      collections: [collection],
+      activeCollection: collection,
+      activeCollectionId: collection.id,
+      searchQuery: "",
+    });
+
+    useTokenStore.getState().setActiveMode("mode_light");
+    expect(useTokenStore.getState().activeModeId).toBe("mode_light");
+    expect(useTokenStore.getState().filteredTokenIds).toEqual(["light", "widget"]);
+    expect(useTokenStore.getState().tree.map((node) => node.label)).toEqual(["text", "widget"]);
+
+    useTokenStore.getState().setActiveMode("mode_white");
+    expect(useTokenStore.getState().activeModeId).toBe("mode_light");
+    expect(useTokenStore.getState().filteredTokenIds).toEqual(["light", "widget"]);
   });
 
   it("keeps unknown document collection order unchanged", () => {

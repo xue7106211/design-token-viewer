@@ -147,9 +147,8 @@ export function generateCSSBlock(
   return `${selector} {\n${lines.join("\n")}\n}`;
 }
 
-function lightModeId(token: DesignToken): string | undefined {
-  const modes = Object.keys(token.resolvedValues);
-  return modes.includes("mode_light") ? "mode_light" : modes[0];
+function hasResolvedMode(token: DesignToken, modeId: string): boolean {
+  return token.resolvedValues[modeId] != null;
 }
 
 /**
@@ -157,6 +156,10 @@ function lightModeId(token: DesignToken): string | undefined {
  * `:root` holds every token's Light value (or its only mode). The dark media block
  * redeclares only the variables whose Dark line differs; aliases resolve per theme
  * because `var()` is computed on `:root` after the override.
+ *
+ * White / Black are desktop-widget palettes. White joins `:root` as the default widget
+ * value. Black is scoped to `[data-widget-theme="black"]` and does not follow
+ * `prefers-color-scheme`.
  */
 export function generateCSSThemeBlock(tokenList: DesignToken[], tokens?: Record<string, DesignToken>): string {
   const context: Omit<CSSTokenContext, "tokens"> = tokens
@@ -164,19 +167,46 @@ export function generateCSSThemeBlock(tokenList: DesignToken[], tokens?: Record<
     : {};
   const light: string[] = [];
   const dark: string[] = [];
+  const widgetWhite: string[] = [];
+  const widgetBlack: string[] = [];
   for (const token of tokenList) {
-    const baseMode = lightModeId(token);
-    if (!baseMode) continue;
-    const base = generateCSSToken(token, baseMode, tokens, context);
-    if (!base) continue;
-    light.push(base);
-    if (baseMode === "mode_dark" || !token.resolvedValues.mode_dark) continue;
-    const darkLine = generateCSSToken(token, "mode_dark", tokens, context);
-    if (darkLine && darkLine !== base) dark.push(darkLine);
+    const system = hasResolvedMode(token, "mode_light") || hasResolvedMode(token, "mode_dark");
+    if (system) {
+      const baseMode = hasResolvedMode(token, "mode_light") ? "mode_light" : "mode_dark";
+      const base = generateCSSToken(token, baseMode, tokens, context);
+      if (base) light.push(base);
+      if (baseMode !== "mode_dark" && hasResolvedMode(token, "mode_dark")) {
+        const darkLine = generateCSSToken(token, "mode_dark", tokens, context);
+        if (darkLine && darkLine !== base) dark.push(darkLine);
+      }
+    }
+    if (hasResolvedMode(token, "mode_white") || hasResolvedMode(token, "mode_black")) {
+      const whiteLine = hasResolvedMode(token, "mode_white")
+        ? generateCSSToken(token, "mode_white", tokens, context)
+        : "";
+      const blackLine = hasResolvedMode(token, "mode_black")
+        ? generateCSSToken(token, "mode_black", tokens, context)
+        : "";
+      if (whiteLine) widgetWhite.push(whiteLine);
+      if (blackLine && blackLine !== whiteLine) widgetBlack.push(blackLine);
+    }
+    if (!system && !hasResolvedMode(token, "mode_white") && !hasResolvedMode(token, "mode_black")) {
+      const only = Object.keys(token.resolvedValues)[0];
+      if (!only) continue;
+      const line = generateCSSToken(token, only, tokens, context);
+      if (line) light.push(line);
+    }
   }
 
-  const root = `:root {\n${light.map((line) => `  ${line}`).join("\n")}\n}`;
-  if (dark.length === 0) return root;
-  const darkBlock = `@media (prefers-color-scheme: dark) {\n  :root {\n${dark.map((line) => `    ${line}`).join("\n")}\n  }\n}`;
-  return `${root}\n\n${darkBlock}`;
+  const root = `:root {\n${[...light, ...widgetWhite].map((line) => `  ${line}`).join("\n")}\n}`;
+  const parts = [root];
+  if (dark.length > 0) {
+    parts.push(
+      `@media (prefers-color-scheme: dark) {\n  :root {\n${dark.map((line) => `    ${line}`).join("\n")}\n  }\n}`
+    );
+  }
+  if (widgetBlack.length > 0) {
+    parts.push(`[data-widget-theme="black"] {\n${widgetBlack.map((line) => `  ${line}`).join("\n")}\n}`);
+  }
+  return parts.join("\n\n");
 }

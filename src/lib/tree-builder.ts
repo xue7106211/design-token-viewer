@@ -12,6 +12,7 @@ const SEMANTIC_TOKEN_GROUP_ORDER = [
   "radius",
   "height",
   "safe_area",
+  "widget",
   "text_style",
 ];
 
