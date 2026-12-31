@@ -10,10 +10,8 @@
 // 2. 支持列宽拖拽调整，并持久化到 localStorage
 // 3. 支持行拖拽排序（Drag & Drop），可在行间或分组间移动
 // 4. 支持单选 / Shift 多选
-// 5. 右键上下文菜单：编辑、复制、删除等操作
-// 6. 双击行打开编辑弹窗
-// 7. 第一列（Token Name）水平滚动时保持粘性定位
-// 8. 分组编辑对话框，可批量修改 Token 的分组路径
+// 5. 右键上下文菜单：复制名称、值和代码
+// 6. 第一列（Token Name）水平滚动时保持粘性定位
 // ============================================================================
 
 import { useTokenStore } from "@/stores/token-store";
@@ -26,7 +24,7 @@ import { valueModeId } from "@/lib/mode-display";
 import { TokenTypeBadge, getUniformTokenType } from "./token-type-badge";
 import { cn } from "@/lib/utils";
 import { GroupLabel } from "./group-label";
-import { ArrowRight, Copy, Check, Code, GripVertical, Pencil, Palette, Trash2, Link2 } from "lucide-react";
+import { ArrowRight, Copy, Check, Code, GripVertical, Palette, Link2 } from "lucide-react";
 import { formatTypographySize, formatTypographySummary, getTypographyFieldAliases } from "@/lib/typography";
 import { TypographySample } from "./typography-preview";
 import type { TypographyValue } from "@/types/token";
@@ -35,21 +33,8 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { TokenEditPopover } from "./token-edit-popover";
-import { HoldToConfirmMenuItem } from "@/components/ui/hold-to-confirm-menu-item";
 import { animateTokenRowReorder, captureTokenRowPositions, type TokenRowPositions } from "./token-list-motion";
 
 // --- 列宽相关常量 ---
@@ -98,7 +83,7 @@ function saveColumnWidths(widths: number[]) {
  * TokenList — 主列表组件
  *
  * 从全局 store 中读取筛选后的 Token 列表，按分组渲染为表格。
- * 集成了列宽调整、拖拽排序、多选、右键菜单、分组编辑等交互能力。
+ * 集成了列宽调整、拖拽排序、多选、右键复制等交互能力。
  */
 export function TokenList() {
   // ---- 从全局 store 中订阅所需状态与操作 ----
@@ -139,23 +124,6 @@ export function TokenList() {
     () => new Set(selectedTokenId ? [selectedTokenId] : [])  // 初始化时同步 store 中的单选状态
   );
   const selectionAnchorRef = useRef<string | null>(selectedTokenId); // Shift 多选的锚点（起始行）
-
-  // ---- 分组编辑对话框状态 ----
-  const [editGroupOpen, setEditGroupOpen] = useState(false);           // 对话框是否打开
-  const [editGroupValue, setEditGroupValue] = useState("");            // 输入框中的分组路径值
-  const [editGroupTargetIds, setEditGroupTargetIds] = useState<string[]>([]); // 要修改分组的 Token ID 列表
-  const [editGroupCurrentGroup, setEditGroupCurrentGroup] = useState("");     // 当前分组路径（用于对比是否有变化）
-  const [editGroupDropdownOpen, setEditGroupDropdownOpen] = useState(false);  // 下拉建议是否展开
-
-  // 从所有 token 中提取已有的唯一分组路径（排序后）
-  const existingGroups = useMemo(() => {
-    const groups = new Set<string>();
-    for (const id of filteredTokenIds) {
-      const t = tokens[id];
-      if (t?.group) groups.add(t.group);
-    }
-    return Array.from(groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  }, [filteredTokenIds, tokens]);
 
   // 表格最小宽度 = 所有列宽之和，确保水平滚动时表格不会被压缩
   const tableMinWidth = columnWidths.reduce((a, b) => a + b, 0);
@@ -210,7 +178,6 @@ export function TokenList() {
     previousPositions: TokenRowPositions;
     expectedOrder: string[];
   } | null>(null);
-  const contextMenuPositionRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 }); // 右键菜单触发时的鼠标坐标
   const [stickyShadow, setStickyShadow] = useState(false);              // 是否显示粘性列的阴影（水平滚动时）
 
   /** 滚动回调：当水平滚动偏移 > 0 时，为粘性列添加阴影效果 */
@@ -483,52 +450,6 @@ export function TokenList() {
     [selectedIds, selectToken]
   );
 
-  // ---- 分组编辑对话框回调 ----
-
-  /**
-   * 打开分组编辑对话框：
-   * - 如果右键的行在多选集合中，则批量编辑所有选中项的分组
-   * - 否则仅编辑当前行的分组
-   */
-  const handleEditGroup = useCallback(
-    (tokenId: string) => {
-      const targetIds = selectedIds.has(tokenId) ? Array.from(selectedIds) : [tokenId];
-      const base = tokens[tokenId];
-      if (!base) return;
-      const currentGroup = base.group || "(root)";
-      setEditGroupTargetIds(targetIds);
-      setEditGroupCurrentGroup(currentGroup);
-      setEditGroupValue(currentGroup);
-      setEditGroupOpen(true);
-    },
-    [selectedIds, tokens]
-  );
-
-  /**
-   * 确认分组编辑：
-   * 1. 将输入值标准化（空字符串或 "(root)" 都表示根分组）
-   * 2. 如果分组没有变化则直接关闭
-   * 3. 通过单次服务端写入移动所有目标 Token，保证不会产生部分成功
-   * 4. 关闭对话框
-   */
-  const handleEditGroupConfirm = useCallback(() => {
-    if (!editGroupTargetIds.length) {
-      setEditGroupOpen(false);
-      return;
-    }
-    const trimmed = editGroupValue.trim();
-    const nextGroup = trimmed === "" || trimmed === "(root)" ? "" : trimmed;
-    const currentGroup = editGroupCurrentGroup === "(root)" ? "" : editGroupCurrentGroup;
-    // 分组未变化，无需操作
-    if (nextGroup === currentGroup) {
-      setEditGroupOpen(false);
-      return;
-    }
-
-    void moveTokensToGroup({ tokenIds: editGroupTargetIds, targetGroup: nextGroup });
-    setEditGroupOpen(false);
-  }, [editGroupTargetIds, editGroupValue, editGroupCurrentGroup, moveTokensToGroup]);
-
   // ---- 空状态 ----
   // 筛选结果为空时显示提示信息
   if (filteredTokenIds.length === 0 || groupedEntries.length === 0) {
@@ -655,8 +576,6 @@ export function TokenList() {
                       stickyShadow={stickyShadow}
                       onSelect={(e) => handleRowSelect(id, e)}
                       onContextMenuSelect={() => handleRowContextMenu(id)}
-                      onEditGroup={() => handleEditGroup(id)}
-                      contextMenuPositionRef={contextMenuPositionRef}
                       isDragEnabled={isDragEnabled}
                       isDragSource={dragSourceId === id}
                       dropIndicator={dragOverId === id && dragSourceId !== id ? dropPosition : null}
@@ -672,105 +591,6 @@ export function TokenList() {
           </tbody>
         </table>
       </div>
-
-      {/* Token 编辑弹窗（双击行或右键"编辑详情"时弹出） */}
-      <TokenEditPopover />
-
-      {/* 分组编辑对话框 */}
-      <Dialog
-        open={editGroupOpen}
-        onOpenChange={(open) => {
-          setEditGroupOpen(open);
-          // 关闭时清理对话框状态
-          if (!open) {
-            setEditGroupTargetIds([]);
-            setEditGroupCurrentGroup("");
-            setEditGroupValue("");
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>编辑分组</DialogTitle>
-            <DialogDescription>
-              {editGroupTargetIds.length > 1
-                ? `将 ${editGroupTargetIds.length} 个 Token 移动到新的分组`
-                : "更新当前 Token 的分组路径"}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">
-              分组路径（使用 / 分隔，留空表示根分组）
-            </label>
-            <div className="relative">
-              <Input
-                value={editGroupValue}
-                onChange={(e) => {
-                  setEditGroupValue(e.target.value);
-                  setEditGroupDropdownOpen(true);
-                }}
-                onFocus={() => setEditGroupDropdownOpen(true)}
-                onBlur={() => {
-                  // 延迟关闭，让 mousedown 事件先触发
-                  setTimeout(() => setEditGroupDropdownOpen(false), 150);
-                }}
-                placeholder="选择已有分组或输入新分组"
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    setEditGroupDropdownOpen(false);
-                    handleEditGroupConfirm();
-                  }
-                  if (e.key === "Escape") {
-                    setEditGroupDropdownOpen(false);
-                  }
-                }}
-              />
-              {editGroupDropdownOpen && (() => {
-                const q = editGroupValue.trim().toLowerCase();
-                const filtered = existingGroups.filter(
-                  (g) => g.toLowerCase().includes(q) && g !== editGroupCurrentGroup
-                );
-                if (filtered.length === 0) return null;
-                return (
-                  <div className="absolute z-10 mt-1 w-full max-h-48 overflow-auto rounded-md border border-input bg-popover shadow-md">
-                    {filtered.map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        className={cn(
-                          "flex w-full px-3 py-2 text-left text-xs font-mono hover:bg-accent cursor-pointer",
-                          editGroupValue === g && "bg-accent"
-                        )}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setEditGroupValue(g);
-                          setEditGroupDropdownOpen(false);
-                        }}
-                      >
-                        <GroupLabel group={g} />
-                      </button>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setEditGroupOpen(false)}
-            >
-              取消
-            </Button>
-            <Button type="button" onClick={handleEditGroupConfirm}>
-              保存
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -824,8 +644,7 @@ function formatColorParts(color: { r: number; g: number; b: number; a: number })
  * 每一行展示一个 Token 的四列信息：名称、值、代码语法、引用关系。
  * 集成了以下交互能力：
  * - 单击选中 / Shift 多选
- * - 双击打开编辑弹窗
- * - 右键上下文菜单（编辑、复制、删除）
+ * - 右键上下文菜单（复制名称、值和代码）
  * - 拖拽手柄排序（仅通过 GripVertical 图标触发，避免与文本选择冲突）
  * - 第一列粘性定位（水平滚动时固定在左侧）
  */
@@ -843,8 +662,6 @@ function TokenListRow({
   stickyShadow,
   onSelect,
   onContextMenuSelect,
-  onEditGroup,
-  contextMenuPositionRef,
   isDragEnabled,
   isDragSource,
   dropIndicator,
@@ -866,8 +683,6 @@ function TokenListRow({
   stickyShadow: boolean;          // 是否显示粘性列阴影
   onSelect: (e: React.MouseEvent | React.KeyboardEvent) => void;  // 选择回调
   onContextMenuSelect: () => void;  // 右键菜单选择回调
-  onEditGroup: () => void;         // 编辑分组回调
-  contextMenuPositionRef: React.MutableRefObject<{ x: number; y: number }>; // 右键菜单位置
   isDragEnabled: boolean;          // 是否允许拖拽
   isDragSource: boolean;           // 当前行是否正在被拖拽
   dropIndicator: "before" | "after" | null; // 放置指示器位置
@@ -877,21 +692,10 @@ function TokenListRow({
   onDrop: () => void;
 }) {
   const [copied, setCopied] = useState(false);                    // 复制按钮的反馈状态
-  const setEditingToken = useTokenStore((s) => s.setEditingToken); // 打开编辑弹窗的 action
-  const deleteToken = useTokenStore((s) => s.deleteToken);         // 删除 Token 的 action
   const valueCopyText = getValueCopyText(resolved);                // 预计算的值复制文本
   const dragActivatedRef = useRef(false);                          // 拖拽激活标记（仅通过拖拽手柄激活）
   // 从完整路径中提取叶子名称用于显示（如 "color/primary/500" → "500"）
   const displayName = tokenName.split("/").filter(Boolean).pop() ?? tokenName;
-
-  /** 双击行：在鼠标位置打开 Token 编辑弹窗 */
-  const handleRowDoubleClick = useCallback(
-    (e: React.MouseEvent<HTMLTableRowElement>) => {
-      const pos = { x: e.clientX, y: e.clientY };
-      setEditingToken(tokenId, pos);
-    },
-    [setEditingToken, tokenId]
-  );
 
   /** 复制代码片段到剪贴板，并显示 1.5 秒的成功反馈 */
   const handleCopy = useCallback(
@@ -978,7 +782,7 @@ function TokenListRow({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        {/* 表格行：支持键盘导航（tabIndex）、拖拽、选择、双击编辑 */}
+        {/* 表格行：支持键盘导航（tabIndex）、拖拽、选择 */}
         <tr
           data-token-id={tokenId}
           tabIndex={0}
@@ -997,7 +801,6 @@ function TokenListRow({
             if (target.closest("button, a, input, textarea, select")) return;
             onSelect(e);
           }}
-          onDoubleClick={handleRowDoubleClick}
           onKeyDown={(e) => {
             // 支持 Enter / Space 键盘选择（无障碍）
             if (e.key === "Enter" || e.key === " ") {
@@ -1005,9 +808,7 @@ function TokenListRow({
               onSelect(e);
             }
           }}
-          onContextMenu={(e) => {
-            // 记录右键位置，用于定位编辑弹窗
-            contextMenuPositionRef.current = { x: e.clientX, y: e.clientY };
+          onContextMenu={() => {
             onContextMenuSelect();
           }}
           onDragStart={(e) => {
@@ -1114,25 +915,6 @@ function TokenListRow({
 
       {/* 右键上下文菜单 */}
       <ContextMenuContent className="min-w-[160px]">
-        {/* 编辑详情：在鼠标位置打开编辑弹窗 */}
-        <ContextMenuItem
-          className="cursor-pointer"
-          onSelect={() => {
-            const pos = contextMenuPositionRef.current;
-            setEditingToken(tokenId, pos);
-          }}
-        >
-          <Pencil className="h-3.5 w-3.5" />
-          编辑详情
-        </ContextMenuItem>
-        {/* 编辑分组：打开分组编辑对话框 */}
-        <ContextMenuItem
-          className="cursor-pointer"
-          onSelect={onEditGroup}
-        >
-          <Pencil className="h-3.5 w-3.5" />
-          编辑分组
-        </ContextMenuItem>
         {/* 复制 Token 完整名称到剪贴板 */}
         <ContextMenuItem
           className="cursor-pointer"
@@ -1157,18 +939,6 @@ function TokenListRow({
           <Code className="h-3.5 w-3.5" />
           复制代码
         </ContextMenuItem>
-        <ContextMenuSeparator />
-        {/* 删除 Token（危险操作，使用 destructive 样式） */}
-        <HoldToConfirmMenuItem
-          onConfirm={() => {
-            void deleteToken(tokenId);
-          }}
-        >
-          <span className="flex items-center gap-2">
-            <Trash2 className="h-3.5 w-3.5" />
-            删除 Token
-          </span>
-        </HoldToConfirmMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );

@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-Design Token Viewer 是一个 Figma 设计令牌可视化工具，用于浏览、编辑和导出设计令牌。主要面向 Xiaomi HyperOS 设计系统。
+Design Token Viewer 是一个 Figma 设计令牌可视化工具，用于浏览和导出设计令牌。主要面向 Xiaomi HyperOS 设计系统。
 
 核心能力：
 - 解析 Figma Variables 原生导出 JSON 和 Variables2CSS 插件格式
@@ -10,7 +10,7 @@ Design Token Viewer 是一个 Figma 设计令牌可视化工具，用于浏览�
 - 可视化浏览令牌（颜色色块、数值预览、树形导航）
 - 多 Collection / 多 Mode 切换
 - 保留并展示 Figma description；Token Inspector 对 COLOR、NUMBER、STRING、BOOLEAN 四种 Token 均展示 Token Scope，多个 scope 分别以 Badge 呈现，无 scope 时显示“未设置”
-- 令牌编辑（值、名称、描述、codeSyntax、别名引用），以及删除、批量移动分组、重排序和分组重命名
+- 界面不提供 Token 编辑和删除；Component Token 顶部显示 Notice：「仅 MIUIX 组件私有 Token，请勿调用。」
 - 变更日志（记录编辑、移动分组、导入和快照操作，含 actor / IP / 时间戳 / 前后值）
 - 代码导出（CSS 自定义属性、Android XML resources、原始 JSON）
 - 亮色/暗色主题
@@ -53,9 +53,10 @@ src/
 │   │   ├── badge.tsx
 │   │   ├── button.tsx
 │   │   ├── context-menu.tsx
+│   │   ├── alert.tsx
 │   │   ├── dialog.tsx
 │   │   ├── dropdown-menu.tsx
-│   │   ├── hold-to-confirm-menu-item.tsx (+ .test.tsx) # 长按 2s 确认的右键菜单项（List 删除 Token）
+│   │   ├── hold-to-confirm-menu-item.tsx (+ .test.tsx) # 长按 2s 确认的右键菜单项
 │   │   ├── input.tsx
 │   │   ├── scroll-area.tsx
 │   │   ├── separator.tsx
@@ -73,6 +74,7 @@ src/
 │       ├── token-list.tsx          # 列表视图
 │       ├── token-list-motion.ts (+ .test.ts) # 列表行重排位移动画 (采集行位置后做 FLIP)
 │       ├── token-card.tsx          # 单个令牌卡片
+│       ├── notice.tsx (+ .test.tsx) # 提示条；Component Token 顶部使用
 │       ├── token-inspector.tsx     # 右侧检查器面板 (可拖拽调宽；展示 description / Token Scope / 对比度)
 │       ├── token-inspector.test.tsx # Token Scope 类型、顺序与空值回退测试
 │       ├── token-edit-popover.tsx  # 浮动编辑弹窗 (可拖拽)
@@ -365,7 +367,8 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 ## 已知设计决策
 
 - 默认通过 `page.tsx` 自动加载服务端 HyperOS 5 文档；没有可用文档时显示加载错误，不提供用户侧上传
-- Token 编辑弹窗使用 Portal + 可拖拽浮窗，而非内联表单
+- 列表右键菜单仅保留复制名称、复制值和复制代码；界面不再提供编辑详情、编辑分组、删除 Token 和侧边栏重命名分组
+- Component Token 视图在工具栏下方显示 Notice：「仅 MIUIX 组件私有 Token，请勿调用。」
 - Inspector 面板宽度可拖拽调整 (280-560px)，持久化到 localStorage
 - Android XML 中 codeSyntax.ANDROID 优先于从 token name 派生的名称
 - CSS 变量名取 Token 名的末段（`solid/grey/miuix_ref_x` → `--miuix_ref_x`），不读 codeSyntax.WEB；末段在文档内重名时，相关 Token 回退为完整路径名。别名输出 `var(--目标)`，目标不在本次导出范围内时带解析值作回退（`var(--目标, #0e1012)`）；TYPOGRAPHY 字段级别名仍输出字面值。CSS 导出（导出对话框和 `/api/export`）在一个文件里同时写深浅色：`:root` 放所有 Token 的 Light 值（只有一个 Mode 的 Token 用该 Mode），`@media (prefers-color-scheme: dark) { :root { … } }` 只重写 Dark 值不同的变量，供 HyperOS H5 页面跟随系统深色模式。Inspector 和列表里的单条代码仍显示当前选中的 Mode
@@ -379,7 +382,7 @@ npm run token:sync    # 把增量包写入 Neon，并生成 exports/HyperOS_Desi
 - TYPOGRAPHY 字段别名计入目标 Token 的 referencedBy；任一字段缺失、引用缺失或类型不符时整个 Token 解析为错误 STRING。`lineHeight` 为 `{ type: "AUTO" }` 时解析为 `"AUTO"`，不报错。`isAlias` 仅表示整体别名。导出：CSS 为 `font` 简写（定高 `500 32px/42px "MiSans"`，AUTO 为 `500 32px/normal "MiSans"`，不含 letterSpacing）；Android 为 `<style>`，字段别名暂输出解析后的字面值（textSize 用 sp，定高 lineHeight 用 sp，AUTO 不输出 `android:lineHeight`，fontStyle → `android:textFontWeight`，letterSpacing px → em，不输出 paragraphSpacing），整体别名输出 `parent`。界面把 AUTO 显示为 `Auto`，百分比显示为 `140%`。CSS 百分比写进 `font` 简写（`500 16px/140% "MiSans"`）。Android 的 `android:lineHeight` 只接受尺寸，百分比按已解析字号换算成 sp（16 × 140% → `22.4sp`）；Token、界面、CSS 和 CSV 仍保留 `140%`。编辑弹窗暂不支持编辑 TYPOGRAPHY 字段值
 - HyperOS 5 的 Text Style 位于 Semantic Token 的 `text_style/` 分组，只由 Figma MCP 同步（`sync-figma-variables.mjs`）从 Figma 写入。DTCG 转换脚本不生成 Text Style，走 DTCG 备用流程后需要再跑一次 Figma MCP 同步补齐
 - Semantic Token 顶层树组固定为 `bg → fill → stroke → text → mask → margin → padding → gap → radius → text_style`；其他 Collection 和子组维持自然排序
-- 分组名显示统一使用 `src/components/features/group-label.tsx`：保留原始名称，不做大小写或下划线转换；父级路径为浅色，末段为正文色。表格、网格、别名选择器和“编辑分组”下拉都用它；侧边栏树每级只显示本级原始名称。搜索、复制、重命名、导出和日志一律使用原始名称，不得引入第二套“显示名”
+- 分组名显示统一使用 `src/components/features/group-label.tsx`：保留原始名称，不做大小写或下划线转换；父级路径为浅色，末段为正文色。表格和网格都用它；侧边栏树每级只显示本级原始名称。搜索、复制、导出和日志一律使用原始名称，不得引入第二套“显示名”
 - Token 顺序以 Collection 中的存储顺序为准：表格、网格和侧边栏组内都按此顺序排列，分组顺序跟随侧边栏树。HyperOS 5 的顺序来自 Figma，每次 Figma MCP 同步都会覆盖应用内的拖拽排序和移动分组
 - `miuix_legacy/` 自 2026-11-30 起保持忽略。这是老 MIUIX 颜色 Token，处于维护和归档状态。DTCG 转换、Figma MCP 同步和 GitLab CSV 都不把它写入种子、协作文档、数据库或 CSV。规则在 `scripts/lib/ignored-token-groups.mjs`。Figma 基线 `figma-token/figma-variables.json` 仍保留该分组，使增量校验和与 Figma 一致。组外 Token 或 Text Style 若引用该分组，同步中止。已从 `miuix_legacy/` 挪到其他分组的 Token（例如叶子名以 `_legacy` 结尾）照常同步
 
